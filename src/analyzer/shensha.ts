@@ -73,7 +73,7 @@ const GENERAL: Record<string, string> = {
 };
 
 /** 驿马 — movement, travel, relocation. From the 年支 or 日支 group. */
-const TRAVEL: Record<string, string> = {
+export const TRAVEL: Record<string, string> = {
   申: '寅', 子: '寅', 辰: '寅',
   亥: '巳', 卯: '巳', 未: '巳',
   寅: '申', 午: '申', 戌: '申',
@@ -82,7 +82,7 @@ const TRAVEL: Record<string, string> = {
 
 /** 天乙贵人 — from the 日干, the single most auspicious help star. Two branches
  *  each (甲戊庚牛羊, 乙己鼠猴乡, 丙丁猪鸡位, 壬癸兔蛇藏, 六辛逢马虎). */
-const NOBLE: Record<string, readonly string[]> = {
+export const NOBLE: Record<string, readonly string[]> = {
   甲: ['丑', '未'], 戊: ['丑', '未'], 庚: ['丑', '未'],
   乙: ['子', '申'], 己: ['子', '申'],
   丙: ['亥', '酉'], 丁: ['亥', '酉'],
@@ -91,7 +91,7 @@ const NOBLE: Record<string, readonly string[]> = {
 };
 
 /** 文昌 — from the 日干. Academic aptitude, writing, examinations. */
-const WEN_CHANG: Record<string, string> = {
+export const WEN_CHANG: Record<string, string> = {
   甲: '巳', 乙: '午', 丙: '申', 戊: '申', 丁: '酉',
   己: '酉', 庚: '亥', 辛: '子', 壬: '寅', 癸: '卯',
 };
@@ -112,7 +112,7 @@ const GOLDEN_CARRIAGE: Record<string, string> = {
 };
 
 /** 禄神 — the day master's 临官 branch. Earned security, salary, office. */
-const PROSPERITY: Record<string, string> = {
+export const PROSPERITY: Record<string, string> = {
   甲: '寅', 乙: '卯', 丙: '巳', 戊: '巳', 丁: '午',
   己: '午', 庚: '申', 辛: '酉', 壬: '亥', 癸: '子',
 };

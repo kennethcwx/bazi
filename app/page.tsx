@@ -7,22 +7,22 @@
  * today like for me? The day's element colours the hero; four life areas sit
  * under it; then the hours, what to lean on, and a one-tap check-in.
  *
- * Only what the analyzer decides is shown. Relationships and energy have day
- * readers; work and money do not yet, and their cards say so instead of
- * guessing. Every line here comes from /api/today, which is
- * src/analyzer/topics/today.ts.
+ * Only what the analyzer decides is shown: every line here comes from
+ * /api/today, which is src/analyzer/topics/today.ts and the day readers it
+ * gathers (relationship, work, money, form).
  */
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Nav from './Nav';
 import { useLocale, LangSwitch, savedLocale } from './useLocale';
-import { birthPayload } from './birth';
+import { birthPayload, localIso } from './birth';
 import { loadSelf, type SavedBirth } from '../src/storage';
 import { t, type Locale } from '../src/i18n/text';
 import type { Element } from '../src/engine/types';
 
-type Mode = 'close' | 'stirred' | 'friction' | 'apart' | 'quiet';
+/** One life area's read: a mode (only when the day registers), and its notes. */
+interface AreaRead { mode: string; modeLabel: string; band: string; notes: string[] }
 type HourBand = 'good' | 'neutral' | 'avoid';
 type CheckIn = 'smooth' | 'mixed' | 'rough';
 
@@ -36,7 +36,9 @@ interface TodayData {
   lunar: string;
   term: string;
   headline: string;
-  relationship: { mode: Mode; modeLabel: string; band: string; notes: string[] };
+  relationship: AreaRead;
+  work: AreaRead;
+  money: AreaRead;
   form: 'steady' | 'low' | null;
   formLine: string;
   lean: { element: Element; name: string; colour: string; direction: string }[];
@@ -50,9 +52,7 @@ const TEXT = {
   work: t('事业', 'Work'),
   money: t('财运', 'Money'),
   energy: t('状态', 'Energy'),
-  notRead: t('未读', 'not yet'),
-  pending: t('还没有逐日判断，不作猜测。', 'No day reader yet, so no guess.'),
-  nothing: t('这一天没有牵动。', 'Nothing in play today.'),
+  nothing: t('今天这方面没有动静。', 'Nothing in play today.'),
   steady: t('稳', 'steady'),
   low: t('低', 'low'),
   even: t('平', 'even'),
@@ -101,10 +101,6 @@ function writeCheckIn(date: string, v: CheckIn | null) {
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The person's own calendar date, not UTC's. */
-function localIso(d = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 function dateTitle(iso: string, locale: Locale): string {
   const [y, m, d] = iso.split('-').map(Number);
@@ -131,6 +127,26 @@ function spans(hours: TodayData['hours'], band: HourBand): string {
   }
   if (start !== null) out.push(`${start}–${end}`);
   return out.join(' · ');
+}
+
+/**
+ * A life-area card. The first note is the summary; opening the card shows
+ * the rest. The mode pill only carries colour when the day registers.
+ */
+function AreaCard({ name, read, empty }: { name: string; read: AreaRead; empty: string }) {
+  const [first, ...rest] = read.notes;
+  return (
+    <details className="area">
+      <summary>
+        <span className="area-head">
+          <span className="area-name">{name}</span>
+          <span className={`pill m-${read.mode}`}>{read.modeLabel}</span>
+        </span>
+        <span className="area-line">{first ?? empty}</span>
+      </summary>
+      {rest.length > 0 && <ul className="area-more">{rest.map((n) => <li key={n}>{n}</li>)}</ul>}
+    </details>
+  );
 }
 
 export default function Today() {
@@ -226,36 +242,9 @@ export default function Today() {
           </section>
 
           <div className="areas">
-            <details className="area">
-              <summary>
-                <span className="area-head">
-                  <span className="area-name">{TEXT.love[L]}</span>
-                  <span className={`pill m-${data.relationship.mode}`}>{data.relationship.modeLabel}</span>
-                </span>
-                <span className="area-line">{data.relationship.notes[0] ?? TEXT.nothing[L]}</span>
-              </summary>
-              {data.relationship.notes.length > 1 && (
-                <ul className="area-more">
-                  {data.relationship.notes.slice(1).map((n) => <li key={n}>{n}</li>)}
-                </ul>
-              )}
-            </details>
-
-            <div className="area pending" aria-disabled="true">
-              <span className="area-head">
-                <span className="area-name">{TEXT.work[L]}</span>
-                <span className="pill">{TEXT.notRead[L]}</span>
-              </span>
-              <span className="area-line">{TEXT.pending[L]}</span>
-            </div>
-
-            <div className="area pending" aria-disabled="true">
-              <span className="area-head">
-                <span className="area-name">{TEXT.money[L]}</span>
-                <span className="pill">{TEXT.notRead[L]}</span>
-              </span>
-              <span className="area-line">{TEXT.pending[L]}</span>
-            </div>
+            <AreaCard name={TEXT.love[L]} read={data.relationship} empty={TEXT.nothing[L]} />
+            <AreaCard name={TEXT.work[L]} read={data.work} empty={TEXT.nothing[L]} />
+            <AreaCard name={TEXT.money[L]} read={data.money} empty={TEXT.nothing[L]} />
 
             <div className="area">
               <span className="area-head">

@@ -11,6 +11,8 @@ import { buildChart } from '../../../src/engine/chart';
 import { readToday } from '../../../src/analyzer/topics/today';
 import { TEN_GOD, TEN_GOD_GLOSS, ELEMENT } from '../../../src/i18n/glossary';
 import { MODE_LABEL } from '../../../src/analyzer/topics/dayread';
+import { WORK_MODE_LABEL } from '../../../src/analyzer/topics/workday';
+import { MONEY_MODE_LABEL } from '../../../src/analyzer/topics/moneyday';
 import { isLocale, type Locale } from '../../../src/i18n/text';
 import type { BirthInput } from '../../../src/engine/types';
 
@@ -64,6 +66,18 @@ export async function POST(req: Request) {
         tone: r.relationship.tone,
         stacked: r.relationship.stacked,
         notes: r.relationship.notes.map((n) => n[locale]),
+      },
+      work: {
+        mode: r.work.mode,
+        modeLabel: WORK_MODE_LABEL[r.work.mode][locale],
+        band: r.work.band,
+        notes: r.work.notes.map((n) => n[locale]),
+      },
+      money: {
+        mode: r.money.mode,
+        modeLabel: MONEY_MODE_LABEL[r.money.mode][locale],
+        band: r.money.band,
+        notes: r.money.notes.map((n) => n[locale]),
       },
       form: r.form,
       formLine: r.formLine[locale],

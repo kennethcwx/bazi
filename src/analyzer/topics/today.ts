@@ -12,9 +12,8 @@
  *   - the favourable elements, with the classical 五行 colour and direction
  *     for each. Those pairings are fixed tables, not an inference.
  *
- * Work and money have no day reader yet. They are left out rather than
- * guessed at: the screen says they are not read, and nothing here pretends
- * otherwise.
+ *   - the work read (workday.ts) and the money read (moneyday.ts), which
+ *     follow the same rule as the relationship read: only structure scores.
  */
 
 import { SolarDay } from 'tyme4ts';
@@ -28,6 +27,8 @@ import {
 } from './dayread';
 import { favourOf, layersOf, scoreDay } from './forecast';
 import { hourBreakdown, type HourOutlook } from './joint';
+import { readWorkDay, type WorkMode } from './workday';
+import { readMoneyDay, type MoneyMode } from './moneyday';
 
 /** Classical 五行 colours. */
 export const ELEMENT_COLOUR: Record<Element, LocalizedText> = {
@@ -88,6 +89,8 @@ export interface TodayRead {
     readonly stacked: readonly Layer[];
     readonly notes: readonly LocalizedText[];
   };
+  readonly work: { readonly mode: WorkMode; readonly band: Band; readonly notes: readonly LocalizedText[] };
+  readonly money: { readonly mode: MoneyMode; readonly band: Band; readonly notes: readonly LocalizedText[] };
   readonly form: Form;
   readonly formLine: LocalizedText;
   readonly favourable: readonly Element[];
@@ -142,6 +145,8 @@ export function readToday(chart: Chart, isoDate: string): TodayRead {
       stacked: day.stacked,
       notes: rel.notes,
     },
+    work: (({ mode, band, notes }) => ({ mode, band, notes }))(readWorkDay(chart, { stem, branch })),
+    money: (({ mode, band, notes }) => ({ mode, band, notes }))(readMoneyDay(chart, favour, { stem, branch })),
     form: day.form,
     formLine,
     favourable: favour.favourable,

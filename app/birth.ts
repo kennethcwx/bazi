@@ -19,3 +19,9 @@ export function birthPayload(b: Omit<SavedBirth, 'label'>) {
     useTrueSolarTime: b.useTrueSolarTime,
   };
 }
+
+/** The person's own calendar date, YYYY-MM-DD. Never the server's: the
+ *  server runs on UTC, a day behind Singapore every morning until 08:00. */
+export function localIso(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}

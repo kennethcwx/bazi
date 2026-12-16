@@ -101,3 +101,13 @@ describe('today — language', () => {
     expect(r.headline.en).not.toMatch(/[一-鿿]/);
   });
 });
+
+describe('today — work and money', () => {
+  it('carries the work and money reads for the day, with a note each', () => {
+    const r = readToday(chart, '2026-12-15');
+    expect(r.work.notes.length).toBeGreaterThan(0);
+    expect(r.money.notes.length).toBeGreaterThan(0);
+    if (r.work.band === 'quiet') expect(r.work.mode).toBe('quiet');
+    if (r.money.band === 'quiet') expect(r.money.mode).toBe('quiet');
+  });
+});

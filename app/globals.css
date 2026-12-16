@@ -1116,8 +1116,6 @@ details.area:not([open]) .area-line {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
 }
 .area-more { margin: 0; padding-left: 18px; font-size: 0.7647rem; line-height: 1.55; color: var(--text-dim); }
-.area.pending { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
-.area.pending .area-name { color: var(--text-dim); }
 .area:active { transform: scale(0.98); }
 .area { transition: transform var(--press) var(--ease-out); }
 
@@ -1130,6 +1128,11 @@ details.area:not([open]) .area-line {
 .pill.m-stirred { color: var(--m-stirred); }
 .pill.m-friction { color: var(--m-friction); }
 .pill.m-apart { color: var(--m-apart); }
+/* Work and money modes reuse the same restrained hues: colour for "this day
+   is doing something", the word for what. */
+.pill.m-backed, .pill.m-within-reach, .pill.m-earned { color: var(--wood-text); }
+.pill.m-pressed, .pill.m-spending { color: var(--earth-text); }
+.pill.m-shifting, .pill.m-moving { color: var(--m-apart); }
 .pill.f-steady { background: var(--wood); color: var(--wood-on); }
 .pill.f-low { background: var(--fire); color: var(--fire-on); }
 

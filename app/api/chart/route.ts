@@ -24,7 +24,7 @@ import { isLocale, type Locale } from '../../../src/i18n/text';
 import type { BirthInput } from '../../../src/engine/types';
 
 export async function POST(req: Request) {
-  let body: Partial<BirthInput> & { locale?: unknown };
+  let body: Partial<BirthInput> & { locale?: unknown; today?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -53,7 +53,14 @@ export async function POST(req: Request) {
     // 流年 for the 大运 currently in force, so the band reads as "this luck
     // period, year by year". Before 起运 (or past the last decade) there is no
     // enclosing 大运, so fall back to the coming ten years from now.
-    const nowYear = new Date().getFullYear();
+    // "Today" is the person's own date, sent by the browser: the server's
+    // clock is UTC and is a day behind Singapore every morning until 08:00.
+    // The 流年 in force turns at 立春, not 1 January, so the current year is
+    // the sexagenary year, not the Gregorian one.
+    const today = typeof body.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.today)
+      ? new Date(`${body.today}T12:00:00`)
+      : new Date();
+    const nowYear = sexagenaryYearOf(today.getFullYear(), today.getMonth() + 1, today.getDate());
     const decades = analysis.career.decades;
     const active = decades.find((d) => nowYear >= d.startYear && nowYear <= d.endYear);
     const [fromYear, toYear] = active
@@ -72,8 +79,7 @@ export async function POST(req: Request) {
 
     // 流月 for the 流年 in force today. Twelve cells on the decade scale, the
     // month containing today marked; the strip sits under the 流年 band.
-    const today = new Date();
-    const cycleYear = sexagenaryYearOf(today.getFullYear(), today.getMonth() + 1, today.getDate());
+    const cycleYear = nowYear;
     const months = scoreMonths(chart, analysis.yongShen, cycleYear);
     const asDate = (s: { year: number; month: number; day: number }) => Date.UTC(s.year, s.month - 1, s.day);
     const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());

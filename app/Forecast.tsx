@@ -210,6 +210,8 @@ export function Forecast({ birth, locale }: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...birth, days: SPAN, locale,
+          // The person's date, not the server's UTC one.
+          from: todayIso(),
           ...(partnerBirth() ? { partner: partnerBirth() } : {}),
           ...(hoursFor ? { hoursFor } : {}),
         }),

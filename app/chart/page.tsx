@@ -38,7 +38,7 @@ import Nav from '../Nav';
 import { PLACES, DEFAULT_PLACE } from '../../src/places';
 import { loadSelf, saveSelf, forgetAll, hasSaved, type SavedBirth } from '../../src/storage';
 import { savedLocale } from '../useLocale';
-import { birthPayload } from '../birth';
+import { birthPayload, localIso } from '../birth';
 
 interface DecadeView {
   index: number; startAge: number; endAge: number;
@@ -287,9 +287,11 @@ export default function Page() {
   const [timeKnown, setTimeKnown] = useState(true);
   const [trueSolar, setTrueSolar] = useState(true);
   // Controlled, because remembered details arrive after mount and
-  // defaultValue would already have been read by then.
-  const [date, setDate] = useState('1990-06-15');
-  const [time, setTime] = useState('14:30');
+  // defaultValue would already have been read by then. Empty until then: a
+  // pre-filled demo birthday got cast as the person's own chart when they
+  // tapped Cast without noticing it was not theirs.
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
   const [gender, setGender] = useState<'male' | 'female'>('male');
   const [remembered, setRemembered] = useState(false);
   // A remembered birth shows as one line, not the form it already filled.
@@ -355,7 +357,7 @@ export default function Page() {
       const res = await fetch('/api/chart', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, locale: forLocale }),
+        body: JSON.stringify({ ...payload, locale: forLocale, today: localIso() }),
         signal,
       });
       const json = await res.json();
@@ -553,7 +555,7 @@ export default function Page() {
         </div>
         <div>
           <label htmlFor="time">{UI.birthTime[L]}</label>
-          <input id="time" name="time" type="time" disabled={!timeKnown}
+          <input id="time" name="time" type="time" disabled={!timeKnown} required={timeKnown}
             value={time} onChange={(e) => setTime(e.target.value)} />
         </div>
         <div>
