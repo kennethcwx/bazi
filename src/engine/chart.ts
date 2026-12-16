@@ -15,6 +15,7 @@ import {
   HeavenStem,
   EarthBranch,
   ChildLimit,
+  EightChar,
   Gender as TymeGender,
   type SixtyCycle,
 } from 'tyme4ts';
@@ -29,6 +30,7 @@ import type {
   HiddenStem,
   HiddenStemRole,
   MonthlyLuck,
+  ResolvedMoment,
   Pillar,
   PillarPosition,
   TenGod,
@@ -120,6 +122,24 @@ function hashChart(parts: readonly (string | number | boolean)[]): string {
   return h.toString(16).padStart(8, '0');
 }
 
+/**
+ * The birth instant as a Beijing (UTC+8) wall clock, to the second: the time
+ * base of the solar-term tables. Built from the civil time and its historical
+ * offset, so it is the real instant whatever the place or the decade.
+ */
+function beijingTime(m: ResolvedMoment): {
+  year: number; month: number; day: number; hour: number; minute: number; second: number;
+} {
+  const c = m.civil;
+  const instant = Date.UTC(c.year, c.month - 1, c.day, c.hour, c.minute, 0)
+    - Math.round(m.utcOffsetMinutes * 60) * 1000;
+  const d = new Date(instant + 8 * 3_600_000);
+  return {
+    year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(),
+    hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds(),
+  };
+}
+
 export function buildChart(input: BirthInput): Chart {
   const hourKnown = input.hour !== undefined;
 
@@ -141,13 +161,30 @@ export function buildChart(input: BirthInput): Chart {
 
   const c = moment.charted;
   const solar = SolarTime.fromYmdHms(c.year, c.month, c.day, c.hour, c.minute, 0);
-  const eightChar = solar.getSixtyCycleHour().getEightChar();
+  const local = solar.getSixtyCycleHour().getEightChar();
+
+  // Two clocks, on purpose.
+  //
+  // The day and hour pillars follow the sun where the person was born, so they
+  // come from the charted local time (with 真太阳时 when it is on).
+  //
+  // The year and month pillars turn at a 节 — an astronomical instant that is
+  // the same everywhere on Earth. tyme4ts keeps its term tables in Beijing
+  // time, so the birth has to be compared to them as Beijing time too. Using
+  // the local clock instead put a Chicago birth hours on the wrong side of a
+  // 节 (and on 立春, in the wrong year), and moved a Singapore birth near a
+  // term by its ~65-minute solar correction. 起运 counts days to the next or
+  // previous 节, so it is measured on the same clock.
+  const bj = beijingTime(moment);
+  const termSolar = SolarTime.fromYmdHms(bj.year, bj.month, bj.day, bj.hour, bj.minute, bj.second);
+  const atTerm = termSolar.getSixtyCycleHour().getEightChar();
+  const eightChar = new EightChar(atTerm.getYear(), atTerm.getMonth(), local.getDay(), local.getHour());
 
   // Days since the 节 that opened this month. Terms alternate 节 / 气, and only
   // 节 start a month, so step back one when the birth sits past the mid-month 气.
-  let term = solar.getTerm();
+  let term = termSolar.getTerm();
   if (!term.isJie()) term = term.next(-1);
-  const monthTermDays = solar.getJulianDay().getDay() - term.getJulianDay().getDay();
+  const monthTermDays = termSolar.getJulianDay().getDay() - term.getJulianDay().getDay();
 
   const dayCycle = eightChar.getDay();
   const dayStem = dayCycle.getHeavenStem();
@@ -169,7 +206,7 @@ export function buildChart(input: BirthInput): Chart {
   // 大运 direction is 阳男阴女顺行 / 阴男阳女逆行, which tyme4ts derives from
   // the year stem's polarity crossed with gender.
   const childLimit = ChildLimit.fromSolarTime(
-    solar,
+    termSolar,
     input.gender === 'male' ? TymeGender.MAN : TymeGender.WOMAN,
   );
 
