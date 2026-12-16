@@ -50,6 +50,25 @@ export const TEN_GOD: Record<string, LocalizedText> = {
   正印: t('正印', 'Direct Resource'),
 };
 
+/**
+ * Phone-width labels for a four-across pillar, where the full English names
+ * wrap to three lines. Chinese is already two characters, so it is unchanged.
+ * The short form is a display abbreviation only; the full name is always in
+ * the title attribute next to it.
+ */
+export const TEN_GOD_SHORT: Record<string, LocalizedText> = {
+  比肩: t('比肩', 'Peer'),
+  劫财: t('劫财', 'Rob W.'),
+  食神: t('食神', 'Eating'),
+  伤官: t('伤官', 'Hurting'),
+  偏财: t('偏财', 'Ind. W.'),
+  正财: t('正财', 'Dir. W.'),
+  七杀: t('七杀', '7 Kill.'),
+  正官: t('正官', 'Officer'),
+  偏印: t('偏印', 'Ind. R.'),
+  正印: t('正印', 'Dir. R.'),
+};
+
 /** One line on what each 十神 actually means, for first use. */
 export const TEN_GOD_GLOSS: Record<string, LocalizedText> = {
   比肩: t('同我者，主同侪与自立', 'peers and self-reliance'),
