@@ -14,6 +14,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Drawer } from '@base-ui/react/drawer';
 import Nav from './Nav';
 import { useLocale, LangSwitch, savedLocale } from './useLocale';
 import { birthPayload, localIso } from './birth';
@@ -73,8 +74,9 @@ const TEXT = {
   smooth: t('顺', 'Smooth'),
   mixed: t('一般', 'Mixed'),
   rough: t('不顺', 'Rough'),
-  logged: t('已记下：', 'Logged: '),
-  change: t('改', 'Change'),
+  loggedAs: t('已记下，再点一次可取消。', 'Logged. Tap it again to clear.'),
+  close: t('关闭', 'Close'),
+  quietMeans: t('今天这方面没有结构上的牵动，下面几条只是背景。', 'Nothing structural is touched today, so the lines below are background.'),
   month: t('看整个月', 'See the month'),
   setupTitle: t('先填生辰', 'Add your birth details'),
   setupBody: t('今日的推算要对照你的命盘。填一次，之后每天打开就能看到。',
@@ -145,25 +147,82 @@ function spans(hours: TodayData['hours'], band: HourBand): string {
   return out.join(' · ');
 }
 
+type AreaKey = 'love' | 'work' | 'money' | 'energy';
+
+/** What a card shows: its name, its pill, a one-line summary, all its notes. */
+interface AreaView {
+  key: AreaKey;
+  name: string;
+  pill: string;
+  pillClass: string;
+  quiet: boolean;
+  notes: string[];
+}
+
 /**
- * A life-area card. The first note is the summary; opening the card shows
- * the rest. The mode pill only carries colour when the day registers.
+ * A life-area card. Tapping it opens the full read in a bottom sheet rather
+ * than expanding in place: expanding reflowed the whole grid (an opened card
+ * took a full row and pushed its neighbours 100–180px), so the card you
+ * tapped and the ones around it all moved. The grid now never changes.
  */
-function AreaCard({ name, read, empty }: { name: string; read: AreaRead; empty: string }) {
-  const [first, ...rest] = read.notes;
+function AreaCard({ view, empty, onOpen }: { view: AreaView; empty: string; onOpen: () => void }) {
   return (
-    <details className="area">
-      <summary>
-        <span className="area-head">
-          <span className="area-name">{name}</span>
-          <span className={`pill m-${read.mode}`}>{read.modeLabel}</span>
-        </span>
-        <span className="area-line">{first ?? empty}</span>
-      </summary>
-      {rest.length > 0 && <ul className="area-more">{rest.map((n) => <li key={n}>{n}</li>)}</ul>}
-    </details>
+    <button type="button" className="area" onClick={onOpen} aria-haspopup="dialog">
+      <span className="area-head">
+        <span className="area-name">{view.name}</span>
+        <span className={`pill ${view.pillClass}`}>{view.pill}</span>
+      </span>
+      <span className="area-line">{view.notes[0] ?? empty}</span>
+    </button>
   );
 }
+
+/**
+ * The full read for one area, as a bottom sheet. Base UI's Drawer gives the
+ * swipe-down dismissal (by distance or by a fast flick), Escape, backdrop
+ * tap, focus trapping and returning focus to the card.
+ */
+function AreaSheet({ view, locale, onClose }: { view: AreaView | null; locale: Locale; onClose: () => void }) {
+  // Keep the last view while the sheet animates out, so it doesn't empty mid-slide.
+  const [shown, setShown] = useState<AreaView | null>(view);
+  useEffect(() => { if (view) setShown(view); }, [view]);
+  const v = view ?? shown;
+  return (
+    <Drawer.Root open={view !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Drawer.Portal>
+        <Drawer.Backdrop className="sheet-backdrop" />
+        <Drawer.Viewport className="sheet-viewport">
+          <Drawer.Popup className="sheet">
+            <div className="sheet-handle" aria-hidden="true" />
+            {v && (
+              <Drawer.Content className="sheet-content">
+                <div className="sheet-head">
+                  <Drawer.Title className="sheet-title">{v.name}</Drawer.Title>
+                  <span className={`pill ${v.pillClass}`}>{v.pill}</span>
+                </div>
+                <Drawer.Description className="sheet-basis">
+                  {SHEET_BASIS[v.key][locale]}
+                  {v.quiet && ` ${TEXT.quietMeans[locale]}`}
+                </Drawer.Description>
+                <ul className="sheet-notes">
+                  {v.notes.map((n) => <li key={n}>{n}</li>)}
+                </ul>
+                <Drawer.Close className="sheet-close">{TEXT.close[locale]}</Drawer.Close>
+              </Drawer.Content>
+            )}
+          </Drawer.Popup>
+        </Drawer.Viewport>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}
+
+const SHEET_BASIS: Record<AreaKey, { zh: string; en: string }> = {
+  love: t('看流日与日支（夫妻宫）的关系。', 'Read from how the day meets your Spouse Palace, the day branch.'),
+  work: t('看流日与月柱（事业宫，依此派）的关系。', 'Read from how the day meets your career palace, the month pillar (one school\'s choice).'),
+  money: t('看财星在流日是否透出通根、比劫是否争财、财库是否被冲开。', 'Read from wealth showing in the day, peers competing for it, and whether your wealth storehouse is struck open.'),
+  energy: t('看流日五行是你的用神还是忌神。', 'Read from whether the day runs on an element your chart favours.'),
+};
 
 export default function Today() {
   const [locale, setLocale] = useLocale();
@@ -172,6 +231,7 @@ export default function Today() {
   const [error, setError] = useState<string | null>(null);
   const [hour, setHour] = useState<number | null>(null);
   const [checkIn, setCheckIn] = useState<CheckIn | null>(null);
+  const [sheet, setSheet] = useState<AreaKey | null>(null);
   // Set after mount: on the server there is no "the person's today".
   const [date, setDate] = useState<string | null>(null);
 
@@ -218,7 +278,19 @@ export default function Today() {
   const L = locale;
   const best = data ? spans(data.hours, 'good') : '';
   const easy = data ? spans(data.hours, 'avoid') : '';
-  const picked = data && hour !== null ? data.hours[hour] : null;
+  const area = (key: AreaKey, name: string, r: AreaRead): AreaView => ({
+    key, name, pill: r.modeLabel, pillClass: `m-${r.mode}`, quiet: r.band === 'quiet', notes: r.notes,
+  });
+  const views: AreaView[] = data ? [
+    area('love', TEXT.love[L], data.relationship),
+    area('work', TEXT.work[L], data.work),
+    area('money', TEXT.money[L], data.money),
+    {
+      key: 'energy', name: TEXT.energy[L],
+      pill: data.form === 'steady' ? TEXT.steady[L] : data.form === 'low' ? TEXT.low[L] : TEXT.even[L],
+      pillClass: data.form ? `f-${data.form}` : '', quiet: data.form === null, notes: [data.formLine],
+    },
+  ] : [];
 
   return (
     <main className="wrap today">
@@ -258,20 +330,11 @@ export default function Today() {
           </section>
 
           <div className="areas">
-            <AreaCard name={TEXT.love[L]} read={data.relationship} empty={TEXT.nothing[L]} />
-            <AreaCard name={TEXT.work[L]} read={data.work} empty={TEXT.nothing[L]} />
-            <AreaCard name={TEXT.money[L]} read={data.money} empty={TEXT.nothing[L]} />
-
-            <div className="area">
-              <span className="area-head">
-                <span className="area-name">{TEXT.energy[L]}</span>
-                <span className={`pill${data.form ? ` f-${data.form}` : ''}`}>
-                  {data.form === 'steady' ? TEXT.steady[L] : data.form === 'low' ? TEXT.low[L] : TEXT.even[L]}
-                </span>
-              </span>
-              <span className="area-line">{data.formLine}</span>
-            </div>
+            {views.map((v) => (
+              <AreaCard key={v.key} view={v} empty={TEXT.nothing[L]} onOpen={() => setSheet(v.key)} />
+            ))}
           </div>
+          <AreaSheet view={views.find((v) => v.key === sheet) ?? null} locale={L} onClose={() => setSheet(null)} />
 
           <section className="card hours-card" aria-labelledby="hours-h">
             <h2 id="hours-h">{TEXT.hours[L]}</h2>
@@ -299,14 +362,20 @@ export default function Today() {
                   : `By the sun in ${PLACES[self.placeIndex]!.en}: ${Math.abs(Math.round(data.hoursCorrection))} minutes ${data.hoursCorrection < 0 ? 'behind' : 'ahead of'} the clock.`)
                 : TEXT.clockHours[L]}
             </p>
-            {picked && (
-              <div className="hour-pick" aria-live="polite">
-                <div className="hour-pick-head">
-                  {picked.branch}{L === 'zh' ? '时' : ''} · {picked.range}
+            {/* Every hour's notes are laid in the same grid cell and only the
+                picked one is visible, so the box is always as tall as the
+                longest. It used to resize on each tap and move the page below. */}
+            <div className="hour-picks" aria-live="polite">
+              {data.hours.map((h) => (
+                <div key={h.index} className="hour-pick"
+                  data-shown={hour === h.index} aria-hidden={hour !== h.index}>
+                  <div className="hour-pick-head">
+                    {h.branch}{L === 'zh' ? '时' : ''} · {h.range}
+                  </div>
+                  <ul>{h.notes.map((n) => <li key={n}>{n}</li>)}</ul>
                 </div>
-                <ul>{picked.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-              </div>
-            )}
+              ))}
+            </div>
           </section>
 
           <section className="lean" aria-label={TEXT.leanOn[L]}>
@@ -322,21 +391,19 @@ export default function Today() {
 
           <section className="card checkin" aria-labelledby="checkin-h">
             <h2 id="checkin-h">{TEXT.checkIn[L]}</h2>
-            {checkIn ? (
-              <p className="checkin-done">
-                {TEXT.logged[L]}<strong>{TEXT[checkIn][L]}</strong>
-                <button type="button" className="linkish" onClick={() => log(null)}>{TEXT.change[L]}</button>
-              </p>
-            ) : (
-              <>
-                <div className="checkin-row">
-                  {(['smooth', 'mixed', 'rough'] as const).map((v) => (
-                    <button key={v} type="button" className="soft" onClick={() => log(v)}>{TEXT[v][L]}</button>
-                  ))}
-                </div>
-                <p className="note">{TEXT.checkInNote[L]}</p>
-              </>
-            )}
+            {/* The same three buttons in both states; the chosen one stays
+                pressed and a second tap clears it. Swapping the buttons for a
+                "Logged" line changed the card's height and moved the link below. */}
+            <div className="checkin-row" role="group" aria-labelledby="checkin-h">
+              {(['smooth', 'mixed', 'rough'] as const).map((v) => (
+                <button key={v} type="button" className="soft" aria-pressed={checkIn === v}
+                  onClick={() => log(checkIn === v ? null : v)}>{TEXT[v][L]}</button>
+              ))}
+            </div>
+            <div className="checkin-notes note">
+              <span data-shown={checkIn === null} aria-hidden={checkIn !== null}>{TEXT.checkInNote[L]}</span>
+              <span data-shown={checkIn !== null} aria-hidden={checkIn === null}>{TEXT.loggedAs[L]}</span>
+            </div>
           </section>
 
           <Link href="/chart" className="more-link">{TEXT.month[L]} →</Link>
