@@ -1142,7 +1142,9 @@ details.area:not([open]) .area-line {
 .hours-best, .hours-easy {
   font-size: 0.7059rem; color: var(--text-dim); font-variant-numeric: tabular-nums;
 }
-.hours-easy { margin: 0; }
+.hours-card h2 { margin: 0; }
+.hours-best, .hours-easy, .hours-basis { margin: 0; }
+.hours-basis { font-size: 0.6471rem; color: var(--text-faint); }
 .hour-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
 .hb {
   min-height: var(--tap); padding: 0; border-radius: 8px;

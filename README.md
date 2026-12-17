@@ -66,7 +66,12 @@ switches to that model instead.
   the wrong side of a term (wrong month, and on 立春 the wrong year), and moved
   Singapore births near a term by their ~65-minute solar correction.
   `test/term-boundary.test.ts` holds this.
-- **晚子时**: births from 23:00 advance the day pillar.
+- **晚子时**: births from 23:00 (by the charted clock) advance the day pillar by
+  default. The 夜子时 school keeps the birth date's day pillar; the form offers it
+  for times near 23:00, and every such chart says which rule it used.
+- **Today's 时辰 follow the same clock as the chart.** With true solar time on,
+  the hour ranges are shifted by the solar correction for the saved place (子 is
+  about 00:05–02:05 on a Singapore clock); with it off, they are clock hours.
 - **Unknown birth time** yields three pillars and a null hour pillar. Every
   hour-dependent finding is suppressed rather than quietly weakened, and no
   true-solar correction is applied to a guessed hour.

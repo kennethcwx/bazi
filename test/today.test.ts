@@ -5,7 +5,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { buildChart, transitPillars } from '../src/engine/chart';
-import { readToday, ELEMENT_COLOUR, ELEMENT_DIRECTION, SOLAR_TERM } from '../src/analyzer/topics/today';
+import { readToday, solarHourRanges, ELEMENT_COLOUR, ELEMENT_DIRECTION, SOLAR_TERM } from '../src/analyzer/topics/today';
+import { HOUR_RANGES } from '../src/analyzer/topics/forecast';
 import { favourOf, forecastRelationship } from '../src/analyzer/topics/forecast';
 import { dayTenGod } from '../src/analyzer/topics/dayread';
 import { ELEMENTS } from '../src/analyzer/elements';
@@ -109,5 +110,46 @@ describe('today — work and money', () => {
     expect(r.money.notes.length).toBeGreaterThan(0);
     if (r.work.band === 'quiet') expect(r.work.mode).toBe('quiet');
     if (r.money.band === 'quiet') expect(r.money.mode).toBe('quiet');
+  });
+});
+
+describe('today — hours on solar time', () => {
+  const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+  const sg = { timeZone: 'Asia/Singapore', longitude: 103.82, useTrueSolarTime: true };
+
+  it('shifts Singapore\'s 子 hour to about 00:05 on the clock', () => {
+    const { ranges, correction } = solarHourRanges('2026-12-17', sg);
+    expect(correction).toBeLessThan(-55);
+    expect(correction).toBeGreaterThan(-75);
+    const start = toMin(ranges[0]!.split('–')[0]!);
+    expect(start).toBeGreaterThan(0);
+    expect(start).toBeLessThan(20);
+  });
+
+  it('tiles the day: twelve two-hour ranges, each starting where the last ended', () => {
+    for (const where of [sg, { timeZone: 'Asia/Shanghai', longitude: 87.62, useTrueSolarTime: true }, { timeZone: 'Europe/London', longitude: -0.13, useTrueSolarTime: true }]) {
+      const { ranges } = solarHourRanges('2026-07-01', where);
+      for (let i = 0; i < 12; i++) {
+        const [a, b] = ranges[i]!.split('–') as [string, string];
+        expect((toMin(b) - toMin(a) + 1440) % 1440).toBe(120);
+        expect(ranges[(i + 1) % 12]!.split('–')[0]).toBe(b);
+      }
+    }
+  });
+
+  it('uses plain clock hours when solar time is off', () => {
+    const { ranges, correction } = solarHourRanges('2026-12-17', { ...sg, useTrueSolarTime: false });
+    expect(correction).toBe(0);
+    expect(ranges).toEqual([...HOUR_RANGES]);
+  });
+
+  it('reads the hours where the person was born, on their own clock rule', () => {
+    const sgChart = buildChart(birth({ longitude: 103.82, useTrueSolarTime: true }));
+    const onClock = buildChart(birth({ longitude: 103.82, useTrueSolarTime: false }));
+    expect(readToday(sgChart, '2026-12-17').hours[0]!.range).not.toBe('23:00–01:00');
+    expect(readToday(onClock, '2026-12-17').hours[0]!.range).toBe('23:00–01:00');
+    // The hours themselves (pillar, band) do not move; only their clock ranges.
+    expect(readToday(sgChart, '2026-12-17').hours.map((h) => h.band))
+      .toEqual(readToday(onClock, '2026-12-17').hours.map((h) => h.band));
   });
 });

@@ -29,6 +29,7 @@ import type {
   Element,
   HiddenStem,
   HiddenStemRole,
+  LateZi,
   MonthlyLuck,
   ResolvedMoment,
   Pillar,
@@ -178,7 +179,17 @@ export function buildChart(input: BirthInput): Chart {
   const bj = beijingTime(moment);
   const termSolar = SolarTime.fromYmdHms(bj.year, bj.month, bj.day, bj.hour, bj.minute, bj.second);
   const atTerm = termSolar.getSixtyCycleHour().getEightChar();
-  const eightChar = new EightChar(atTerm.getYear(), atTerm.getMonth(), local.getDay(), local.getHour());
+  // 晚子时 (23:00–24:00 by the charted clock). By default the 子 hour opens
+  // the next day and the day pillar advances with it. The 夜子时 school keeps
+  // the birth date's own day pillar; the hour pillar is the same in both.
+  // This mirrors tyme4ts's LunarSect2EightCharProvider, applied per chart
+  // rather than through its global provider, which a shared server can't flip.
+  const lateZiHour = hourKnown && c.hour === 23;
+  const lateZi: LateZi = input.lateZi === 'same-day' ? 'same-day' : 'next-day';
+  const dayPillar = lateZiHour && lateZi === 'same-day'
+    ? solar.getLunarHour().getLunarDay().getSixtyCycle()
+    : local.getDay();
+  const eightChar = new EightChar(atTerm.getYear(), atTerm.getMonth(), dayPillar, local.getHour());
 
   // Days since the 节 that opened this month. Terms alternate 节 / 气, and only
   // 节 start a month, so step back one when the birth sits past the mid-month 气.
@@ -238,7 +249,9 @@ export function buildChart(input: BirthInput): Chart {
 
   return {
     input,
-    moment,
+    moment: lateZiHour
+      ? { ...moment, notes: [...moment.notes, { code: 'late-zi', convention: lateZi }] }
+      : moment,
     gender: input.gender,
     hourKnown,
     pillars,
@@ -258,6 +271,9 @@ export function buildChart(input: BirthInput): Chart {
     chartHash: hashChart([
       c.year, c.month, c.day, c.hour, c.minute,
       input.gender, hourKnown, input.timeZone,
+      // Only a 23:00 birth reads differently under the two 子时 rules, so only
+      // then does the rule split the cache.
+      lateZiHour ? lateZi : '',
     ]),
   };
 }

@@ -38,7 +38,7 @@ import Nav from '../Nav';
 import { PLACES, DEFAULT_PLACE } from '../../src/places';
 import { loadSelf, saveSelf, forgetAll, hasSaved, type SavedBirth } from '../../src/storage';
 import { savedLocale } from '../useLocale';
-import { birthPayload, localIso } from '../birth';
+import { birthPayload, localIso, nearLateZi } from '../birth';
 
 interface DecadeView {
   index: number; startAge: number; endAge: number;
@@ -286,6 +286,7 @@ export default function Page() {
   const [place, setPlace] = useState(DEFAULT_PLACE);
   const [timeKnown, setTimeKnown] = useState(true);
   const [trueSolar, setTrueSolar] = useState(true);
+  const [lateZiSame, setLateZiSame] = useState(false);
   // Controlled, because remembered details arrive after mount and
   // defaultValue would already have been read by then. Empty until then: a
   // pre-filled demo birthday got cast as the person's own chart when they
@@ -339,6 +340,7 @@ export default function Page() {
     setPlace(b.placeIndex);
     setTimeKnown(b.timeKnown);
     setTrueSolar(b.useTrueSolarTime);
+    setLateZiSame(b.lateZi === 'same-day');
     setRemembered(true);
     const payload = birthPayload(b);
     lastInput.current = payload;
@@ -408,8 +410,11 @@ export default function Page() {
     clearReading();
   }
 
+  // Only a birth near 23:00 can be read differently; elsewhere the default stands.
+  const lateZiRule = timeKnown && lateZiSame && nearLateZi(time) ? 'same-day' as const : 'next-day' as const;
+
   const currentBirth = () =>
-    birthPayload({ date, time, gender, placeIndex: place, timeKnown, useTrueSolarTime: trueSolar });
+    birthPayload({ date, time, gender, placeIndex: place, timeKnown, useTrueSolarTime: trueSolar, lateZi: lateZiRule });
 
   function forget() {
     forgetAll();
@@ -423,7 +428,7 @@ export default function Page() {
     lastInput.current = payload;
     // Remembering on cast rather than behind a checkbox: the user has already
     // typed it, and a "remember me" box they must find is friction for no gain.
-    saveSelf({ date, time, gender, placeIndex: place, timeKnown, useTrueSolarTime: trueSolar });
+    saveSelf({ date, time, gender, placeIndex: place, timeKnown, useTrueSolarTime: trueSolar, lateZi: lateZiRule });
     setRemembered(true);
     setEditing(false);
     await castChart(payload, locale, true);
@@ -579,7 +584,17 @@ export default function Page() {
               onChange={(e) => setTrueSolar(e.target.checked)} disabled={!timeKnown} />
             <label htmlFor="ts">{UI.useTrueSolar[L]}</label>
           </span>
+          {timeKnown && nearLateZi(time) && (
+            <span className="checkline">
+              <input id="lz" type="checkbox" checked={lateZiSame}
+                onChange={(e) => setLateZiSame(e.target.checked)} aria-describedby="lz-note" />
+              <label htmlFor="lz">{UI.lateZiSameDay[L]}</label>
+            </span>
+          )}
         </div>
+        {timeKnown && nearLateZi(time) && (
+          <p id="lz-note" className="note field-wide">{UI.lateZiNote[L]}</p>
+        )}
 
         <div className="field-wide">
           <button type="submit" disabled={busy} style={{ width: '100%' }}>

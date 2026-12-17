@@ -8,7 +8,8 @@
  *   - the relationship read (dayread.ts), with the form note left out so the
  *     two are shown separately;
  *   - the form: whether the day's elements are the person's 用神 or 忌神;
- *   - the twelve 时辰 (joint.ts, solo);
+ *   - the twelve 时辰 (joint.ts, solo), with their clock ranges shifted to
+ *     solar time when the person charts on solar time;
  *   - the favourable elements, with the classical 五行 colour and direction
  *     for each. Those pairings are fixed tables, not an inference.
  *
@@ -19,6 +20,7 @@
 import { SolarDay } from 'tyme4ts';
 import type { Chart, Element } from '../../engine/types';
 import { transitPillars } from '../../engine/chart';
+import { resolveMoment } from '../../engine/moment';
 import { elementOfStem, elementOfBranch } from '../elements';
 import { t, type LocalizedText } from '../../i18n/text';
 import { ELEMENT, TEN_GOD } from '../../i18n/glossary';
@@ -100,10 +102,49 @@ export interface TodayRead {
     readonly direction: LocalizedText;
   }[];
   readonly hours: readonly HourOutlook[];
+  /**
+   * Minutes from clock time to solar time where the hours are read; 0 when
+   * true solar time is off. The 时辰 ranges in `hours` are already shifted:
+   * 子 runs 23:00–01:00 by the sun, which is 00:05–02:05 on a Singapore clock.
+   */
+  readonly hoursCorrection: number;
 }
 
-/** Read one date (YYYY-MM-DD) for this chart. */
-export function readToday(chart: Chart, isoDate: string): TodayRead {
+/** Where, and on which clock, the day's hours are read. */
+export interface HoursPlace {
+  readonly timeZone: string;
+  readonly longitude?: number;
+  readonly useTrueSolarTime?: boolean;
+}
+
+const hhmm = (minutes: number): string => {
+  const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+
+/**
+ * The twelve 时辰 as clock ranges at a place on a date. By the sun, 时辰 k
+ * runs from (2k−1):00 to (2k+1):00; the clock reads that minus the correction.
+ */
+export function solarHourRanges(isoDate: string, where: HoursPlace): { ranges: string[]; correction: number } {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+  const correction = where.useTrueSolarTime === false || where.longitude === undefined
+    ? 0
+    : resolveMoment(
+      { year: y, month: m, day: d, hour: 12, minute: 0 },
+      { timeZone: where.timeZone, longitude: where.longitude, useTrueSolarTime: true },
+    ).trueSolarCorrectionMinutes;
+  const ranges = Array.from({ length: 12 }, (_, k) =>
+    `${hhmm((2 * k - 1) * 60 - correction)}–${hhmm((2 * k + 1) * 60 - correction)}`);
+  return { ranges, correction };
+}
+
+/**
+ * Read one date (YYYY-MM-DD) for this chart. The hours are read where
+ * `where` says; by default where the person was born, on the clock rule
+ * their chart uses.
+ */
+export function readToday(chart: Chart, isoDate: string, where?: HoursPlace): TodayRead {
   const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
   const date = new Date(Date.UTC(y, m - 1, d, 12));
   const cycle = transitPillars(y, m, d).day;
@@ -153,6 +194,17 @@ export function readToday(chart: Chart, isoDate: string): TodayRead {
     lean: favour.favourable.map((e) => ({
       element: e, colour: ELEMENT_COLOUR[e], direction: ELEMENT_DIRECTION[e],
     })),
-    hours: hourBreakdown(isoDate, chart, null, favour.favourable),
+    ...(() => {
+      const { ranges, correction } = solarHourRanges(isoDate, where ?? {
+        timeZone: chart.input.timeZone,
+        longitude: chart.input.longitude,
+        useTrueSolarTime: chart.input.useTrueSolarTime,
+      });
+      return {
+        hours: hourBreakdown(isoDate, chart, null, favour.favourable)
+          .map((h) => ({ ...h, range: ranges[h.index]! })),
+        hoursCorrection: correction,
+      };
+    })(),
   };
 }

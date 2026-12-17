@@ -18,6 +18,7 @@ import Nav from './Nav';
 import { useLocale, LangSwitch, savedLocale } from './useLocale';
 import { birthPayload, localIso } from './birth';
 import { loadSelf, type SavedBirth } from '../src/storage';
+import { PLACES } from '../src/places';
 import { t, type Locale } from '../src/i18n/text';
 import type { Element } from '../src/engine/types';
 
@@ -43,6 +44,7 @@ interface TodayData {
   formLine: string;
   lean: { element: Element; name: string; colour: string; direction: string }[];
   hours: { index: number; branch: string; range: string; band: HourBand; notes: string[] }[];
+  hoursCorrection: number;
 }
 
 const TEXT = {
@@ -59,6 +61,7 @@ const TEXT = {
   hours: t('时辰', 'Hours'),
   best: t('较顺', 'smoothest'),
   goEasy: t('宜缓', 'go easy'),
+  clockHours: t('按钟表时间。', 'By clock time.'),
   noBest: t('今天没有特别顺的时辰', 'no standout hours today'),
   hourGood: t('顺', 'smooth'),
   hourNeutral: t('平', 'neutral'),
@@ -99,6 +102,19 @@ function writeCheckIn(date: string, v: CheckIn | null) {
   } catch { /* storage unavailable: the check-in is a nicety */ }
 }
 
+const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+
+/** The 时辰 whose clock range holds the present minute. */
+function currentHour(hours: TodayData['hours']): number {
+  const d = new Date();
+  const now = d.getHours() * 60 + d.getMinutes();
+  for (const h of hours) {
+    const [a, b] = h.range.split('–').map(toMin) as [number, number];
+    if (a < b ? now >= a && now < b : now >= a || now < b) return h.index;
+  }
+  return 0;
+}
+
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 
@@ -110,13 +126,13 @@ function dateTitle(iso: string, locale: Locale): string {
     : date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-/** Runs of consecutive good hours, as "07–09 · 11–15". */
+/** Runs of consecutive hours in a band, as "07:05–09:05 · 11:05–15:05". */
 function spans(hours: TodayData['hours'], band: HourBand): string {
   const out: string[] = [];
   let start: string | null = null;
   let end = '';
   for (const h of hours) {
-    const [a, b] = h.range.split('–').map((s) => s.slice(0, 2));
+    const [a, b] = h.range.split('–');
     if (h.band === band) {
       if (start === null) start = a!;
       end = b!;
@@ -170,9 +186,9 @@ export default function Today() {
       const json = await res.json();
       if (!res.ok) { setError(json.error ?? TEXT.errConnect[forLocale]); return; }
       setData(json as TodayData);
-      // Open on the current 时辰 so the strip has a selection to read.
-      const now = new Date().getHours();
-      setHour(Math.floor(((now + 1) % 24) / 2));
+      // Open on the current 时辰 so the strip has a selection to read. The
+      // ranges may be shifted to solar time, so find it in them, not by hour.
+      setHour(currentHour((json as TodayData).hours));
     } catch {
       setError(TEXT.errConnect[forLocale]);
     }
@@ -258,12 +274,7 @@ export default function Today() {
           </div>
 
           <section className="card hours-card" aria-labelledby="hours-h">
-            <div className="row-between">
-              <h2 id="hours-h">{TEXT.hours[L]}</h2>
-              <span className="hours-best">
-                {best ? `${TEXT.best[L]} ${best}` : TEXT.noBest[L]}
-              </span>
-            </div>
+            <h2 id="hours-h">{TEXT.hours[L]}</h2>
             <div className="hour-strip" role="group" aria-label={TEXT.hours[L]}>
               {data.hours.map((h) => (
                 <button
@@ -279,7 +290,15 @@ export default function Today() {
                 </button>
               ))}
             </div>
+            <p className="hours-best">{best ? `${TEXT.best[L]} ${best}` : TEXT.noBest[L]}</p>
             {easy && <p className="hours-easy">{TEXT.goEasy[L]} {easy}</p>}
+            <p className="hours-basis">
+              {data.hoursCorrection !== 0 && self
+                ? (L === 'zh'
+                  ? `按${PLACES[self.placeIndex]!.zh}的真太阳时，比钟表${data.hoursCorrection < 0 ? '慢' : '快'} ${Math.abs(Math.round(data.hoursCorrection))} 分钟。`
+                  : `By the sun in ${PLACES[self.placeIndex]!.en}: ${Math.abs(Math.round(data.hoursCorrection))} minutes ${data.hoursCorrection < 0 ? 'behind' : 'ahead of'} the clock.`)
+                : TEXT.clockHours[L]}
+            </p>
             {picked && (
               <div className="hour-pick" aria-live="polite">
                 <div className="hour-pick-head">

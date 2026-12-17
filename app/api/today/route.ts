@@ -87,6 +87,7 @@ export async function POST(req: Request) {
         colour: l.colour[locale],
         direction: l.direction[locale],
       })),
+      hoursCorrection: r.hoursCorrection,
       hours: r.hours.map((h) => ({
         index: h.index, branch: h.branch, ganZhi: h.ganZhi, range: h.range,
         band: h.band, yellow: h.yellow,

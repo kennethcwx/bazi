@@ -17,6 +17,7 @@ export function birthPayload(b: Omit<SavedBirth, 'label'>) {
     longitude: p.lon,
     gender: b.gender,
     useTrueSolarTime: b.useTrueSolarTime,
+    lateZi: b.lateZi ?? 'next-day',
   };
 }
 
@@ -24,4 +25,14 @@ export function birthPayload(b: Omit<SavedBirth, 'label'>) {
  *  server runs on UTC, a day behind Singapore every morning until 08:00. */
 export function localIso(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Whether a clock time is near enough to 23:00 that the 晚子时 rule could
+ * apply once true solar time moves it (up to about two hours in western
+ * China). The form only offers the rule then, so nobody else sees it.
+ */
+export function nearLateZi(time: string): boolean {
+  const h = Number(time.slice(0, 2));
+  return time.length >= 4 && (h >= 22 || h <= 1);
 }

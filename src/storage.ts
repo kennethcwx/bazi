@@ -30,6 +30,8 @@ export interface SavedBirth {
   readonly placeIndex: number;
   readonly timeKnown: boolean;
   readonly useTrueSolarTime: boolean;
+  /** 晚子时 rule. Absent on births saved before it existed: the default. */
+  readonly lateZi?: 'next-day' | 'same-day';
   /** Optional label, used for the partner card. */
   readonly label?: string;
 }
@@ -55,6 +57,7 @@ function read(key: string): SavedBirth | null {
       placeIndex: Number.isInteger(parsed.placeIndex) ? parsed.placeIndex as number : 0,
       timeKnown: parsed.timeKnown !== false,
       useTrueSolarTime: parsed.useTrueSolarTime !== false,
+      ...(parsed.lateZi === 'same-day' ? { lateZi: 'same-day' as const } : {}),
       ...(typeof parsed.label === 'string' ? { label: parsed.label } : {}),
     };
   } catch {
