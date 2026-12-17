@@ -1,3 +1,4 @@
+import '@fontsource-variable/space-grotesk';
 import './globals.css';
 import type { ReactNode } from 'react';
 
@@ -9,14 +10,17 @@ export const metadata = {
 /**
  * `viewportFit: 'cover'` lets the layout reach under the iPhone notch and home
  * indicator; the padding that keeps content clear of them is in globals.css
- * via env(safe-area-inset-*). `themeColor` paints the Safari chrome to match
- * the page instead of leaving a white bar above a dark layout.
+ * via env(safe-area-inset-*). `themeColor` paints the browser chrome to match
+ * the page in each theme, following the same system setting as the CSS.
  */
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover' as const,
-  themeColor: '#12100e',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f4f4f1' },
+    { media: '(prefers-color-scheme: dark)', color: '#0f1012' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

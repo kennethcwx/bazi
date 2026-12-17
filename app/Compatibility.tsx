@@ -16,7 +16,8 @@ import type { RenderedFinding } from '../src/analyzer/findings';
 import { activeSlot, loadPartnerAt, savePartnerAt, setActiveSlot, SLOTS, type SavedBirth, type Slot } from '../src/storage';
 import { PlacePicker } from './PlacePicker';
 import { useAbort } from './useAbort';
-import { PLACES, DEFAULT_PLACE } from '../src/places';
+import { DEFAULT_PLACE } from '../src/places';
+import { birthPayload } from './birth';
 
 interface CompatData {
   self: { pillars: (string | null)[]; dayMaster: string; favourable: string[] };
@@ -103,9 +104,6 @@ export function Compatibility({ selfBirth, locale }: {
 
   async function compare(record: SavedBirth) {
     if (!selfBirth) return;
-    const p = PLACES[record.placeIndex]!;
-    const [y, mo, d] = record.date.split('-').map(Number);
-    const [h, mi] = record.time ? record.time.split(':').map(Number) : [undefined, undefined];
 
     const signal = next();
     setBusy(true);
@@ -116,12 +114,9 @@ export function Compatibility({ selfBirth, locale }: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           self: selfBirth,
-          partner: {
-            year: y, month: mo, day: d,
-            ...(record.timeKnown && h !== undefined ? { hour: h, minute: mi ?? 0 } : {}),
-            timeZone: p.tz, longitude: p.lon, gender: record.gender,
-            useTrueSolarTime: true,
-          },
+          // Same request shape as the person's own chart, so a partner's saved
+          // rules (true solar time, 晚子时) are honoured the same way.
+          partner: birthPayload(record),
           locale,
         }),
         signal,

@@ -69,7 +69,8 @@ export type MomentNote =
   | { readonly code: 'true-solar-applied'; readonly minutes: number;
       readonly longitude: number }
   | { readonly code: 'true-solar-no-longitude' }
-  | { readonly code: 'true-solar-disabled' };
+  | { readonly code: 'true-solar-disabled' }
+  | { readonly code: 'late-zi'; readonly convention: LateZi };
 
 export interface CivilTime {
   readonly year: number;
@@ -92,7 +93,15 @@ export interface BirthInput {
   readonly longitude?: number;
   /** 真太阳时 correction. Defaults on; schools differ, so it is exposed. */
   readonly useTrueSolarTime?: boolean;
+  /**
+   * A birth from 23:00 (晚子时). 'next-day' (default): the 子 hour opens the
+   * next day, so the day pillar advances. 'same-day' (夜子时): the day pillar
+   * stays on the birth date. Schools differ, so it is exposed.
+   */
+  readonly lateZi?: LateZi;
 }
+
+export type LateZi = 'next-day' | 'same-day';
 
 export interface HiddenStem {
   readonly stem: string;

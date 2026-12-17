@@ -40,12 +40,24 @@ export function formatNote(note: MomentNote, locale: Locale = 'zh'): string {
       return zh
         ? '未使用真太阳时，按当地钟表时间起盘。'
         : 'True solar time is off; charted on civil clock time.';
+
+    case 'late-zi':
+      return note.convention === 'next-day'
+        ? (zh
+          ? '生于晚子时（23:00 后）：按「子时换日」，日柱取次日。另一派（夜子时）日柱仍取当日，可在资料里切换。'
+          : 'Born in the late 子 hour (after 23:00): the 子 hour opens the next day, so the day pillar is the next day\'s. ' +
+            'The other school (夜子时) keeps the birth date\'s day pillar; you can switch it in your details.')
+        : (zh
+          ? '生于晚子时（23:00 后）：按夜子时论，日柱仍取当日，时柱为次日子时。'
+          : 'Born in the late 子 hour (after 23:00): by the 夜子时 rule you chose, the day pillar stays on the birth date; ' +
+            'the hour pillar is the next day\'s 子 hour.');
   }
 }
 
 /** True when a note is a caveat the user should actually notice. */
 export function isCaveat(note: MomentNote): boolean {
-  return note.code === 'historical-offset' || note.code === 'true-solar-no-longitude';
+  // A 23:00 birth is a school choice that changes the day master: always worth seeing.
+  return note.code === 'historical-offset' || note.code === 'true-solar-no-longitude' || note.code === 'late-zi';
 }
 
 /**

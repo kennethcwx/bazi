@@ -29,6 +29,9 @@ export const UI = {
     'No match. Try the country, or the nearest large city.'),
   knowTime: t('知道出生时辰', 'I know my birth time'),
   useTrueSolar: t('使用真太阳时（各派做法不同）', 'Use true solar time (schools differ)'),
+  lateZiSameDay: t('夜子时：23 点后日柱不换日', 'Late 子 hour: keep the birth date\'s day pillar'),
+  lateZiNote: t('23:00 至 24:00 出生，各派对日柱取当日还是次日说法不一。默认取次日；勾选则按夜子时取当日。只影响 23 点后（按真太阳时）出生的盘。',
+    'For births from 23:00 to midnight, schools disagree on whether the day pillar is the birth date\'s or the next day\'s. The default is the next day; tick this for the 夜子时 rule. It only changes a chart born after 23:00 by solar time.'),
   cast: t('排盘', 'Cast chart'),
   casting: t('排盘中…', 'Casting…'),
 

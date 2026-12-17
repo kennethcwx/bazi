@@ -121,8 +121,8 @@ function Lenses({ lenses, L }: { lenses: Solo['lenses']; L: 'zh' | 'en' }) {
 
 export default function Horoscope() {
   const [L, setLocale] = useLocale();
-  const [date, setDate] = useState('1990-06-15');
-  const [time, setTime] = useState('14:30');
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
   const [timeKnown, setTimeKnown] = useState(true);
   const [place, setPlace] = useState(DEFAULT_PLACE);
   const [result, setResult] = useState<Result | null>(null);
@@ -250,7 +250,7 @@ export default function Horoscope() {
         </div>
         <div>
           <label htmlFor="time">{UI.birthTime[L]}</label>
-          <input id="time" type="time" disabled={!timeKnown} value={time} onChange={(e) => setTime(e.target.value)} />
+          <input id="time" type="time" disabled={!timeKnown} required={timeKnown} value={time} onChange={(e) => setTime(e.target.value)} />
         </div>
         <PlacePicker id="place" value={place} onChange={setPlace} locale={L} />
         <div className="checks">

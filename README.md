@@ -59,7 +59,19 @@ switches to that model instead.
   minute correction instead.
 - **China observed DST 1986–1991.**
 - **年柱 turns at 立春**, not at lunar new year; 月柱 follows 节气.
-- **晚子时**: births from 23:00 advance the day pillar.
+- **节气 are compared as instants.** A 节 happens at the same moment everywhere,
+  so the 年柱, 月柱, 起运 and 司令 days are read from the birth instant on the term
+  tables' own clock (Beijing time). The 日柱 and 时柱 follow local solar time.
+  Reading the boundary off the local clock had put births outside UTC+8 hours on
+  the wrong side of a term (wrong month, and on 立春 the wrong year), and moved
+  Singapore births near a term by their ~65-minute solar correction.
+  `test/term-boundary.test.ts` holds this.
+- **晚子时**: births from 23:00 (by the charted clock) advance the day pillar by
+  default. The 夜子时 school keeps the birth date's day pillar; the form offers it
+  for times near 23:00, and every such chart says which rule it used.
+- **Today's 时辰 follow the same clock as the chart.** With true solar time on,
+  the hour ranges are shifted by the solar correction for the saved place (子 is
+  about 00:05–02:05 on a Singapore clock); with it off, they are clock hours.
 - **Unknown birth time** yields three pillars and a null hour pillar. Every
   hour-dependent finding is suppressed rather than quietly weakened, and no
   true-solar correction is applied to a guessed hour.
