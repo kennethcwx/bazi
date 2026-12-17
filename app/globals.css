@@ -69,6 +69,8 @@
 
   /* Motion. Built-in `ease` is too soft for UI; this is a strong ease-out. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* iOS sheet curve (Ionic), for the bottom sheet. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --press: 160ms;
 
   --tap: 44px;
@@ -1101,23 +1103,76 @@ details[open] > :not(summary) { animation: reveal 0.2s var(--ease-out); }
   box-shadow: var(--card-shadow); padding: 14px;
   display: flex; flex-direction: column; gap: 8px;
   color: var(--text); text-decoration: none; min-width: 0;
-}
-details.area > summary {
-  list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 8px;
+  /* A card is a button now: undo the button defaults, keep the card. */
+  font: inherit; text-align: left; border: 0; min-height: 0;
   -webkit-tap-highlight-color: transparent;
+  transition: transform var(--press) var(--ease-out);
 }
-details.area > summary::-webkit-details-marker { display: none; }
-details.area[open] { grid-column: 1 / -1; }
+.area:active { transform: scale(0.98); }
+.area:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .area-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .area-name { font-size: 0.8824rem; font-weight: 600; }
-.area-line { font-size: 0.7647rem; line-height: 1.45; color: var(--text-dim); }
-/* Closed, a card shows four lines so the grid stays even; opening it shows all. */
-details.area:not([open]) .area-line {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+.area-line {
+  font-size: 0.7647rem; line-height: 1.45; color: var(--text-dim);
+  /* Every card shows the same three lines, so the two rows stay even. */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
 }
-.area-more { margin: 0; padding-left: 18px; font-size: 0.7647rem; line-height: 1.55; color: var(--text-dim); }
-.area:active { transform: scale(0.98); }
-.area { transition: transform var(--press) var(--ease-out); }
+.explore-item .area-line { -webkit-line-clamp: unset; }
+button.area { background: var(--surface); }
+button.area:active:not(:disabled) { transform: scale(0.98); }
+
+/* ---------- bottom sheet (Base UI Drawer) ---------- */
+/* The iOS sheet curve from Emil's guidance; 400ms in, and a swipe-out that
+   speeds up with the strength of the flick. */
+.sheet-backdrop {
+  position: fixed; inset: 0; min-height: 100dvh; z-index: 40;
+  background: #000;
+  opacity: calc(0.32 * (1 - var(--drawer-swipe-progress, 0)));
+  transition: opacity 400ms var(--ease-drawer);
+}
+@media (prefers-color-scheme: dark) {
+  .sheet-backdrop { opacity: calc(0.6 * (1 - var(--drawer-swipe-progress, 0))); }
+}
+.sheet-backdrop[data-starting-style], .sheet-backdrop[data-ending-style] { opacity: 0; }
+.sheet-backdrop[data-swiping] { transition-duration: 0ms; }
+.sheet-backdrop[data-ending-style] { transition-duration: calc(var(--drawer-swipe-strength, 1) * 350ms); }
+
+.sheet-viewport {
+  position: fixed; inset: 0; z-index: 41;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet {
+  box-sizing: border-box; width: 100%; max-width: 560px; max-height: 85dvh;
+  display: flex; flex-direction: column;
+  background: var(--surface); color: var(--text);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.18);
+  padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  outline: 0;
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition: transform 400ms var(--ease-drawer);
+  will-change: transform;
+  touch-action: none;
+}
+.sheet[data-starting-style], .sheet[data-ending-style] { transform: translateY(100%); }
+.sheet[data-swiping] { transition-duration: 0ms; user-select: none; }
+.sheet[data-ending-style] { transition-duration: calc(var(--drawer-swipe-strength, 1) * 350ms); }
+.sheet-handle {
+  flex: none; width: 36px; height: 5px; border-radius: 3px;
+  margin: 0 auto 14px; background: var(--line);
+}
+.sheet-content { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.sheet-title { margin: 0; font-size: 1.1765rem; font-weight: 600; letter-spacing: -0.01em; }
+.sheet-basis { margin: 0 0 12px; font-size: 0.7647rem; line-height: 1.5; color: var(--text-faint); }
+.sheet-notes { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.8824rem; line-height: 1.55; }
+.sheet-close {
+  margin-top: 18px; width: 100%;
+  background: var(--surface-2); color: var(--text); font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .sheet-backdrop { transition-duration: 0ms; }
+}
 
 .pill {
   font-size: 0.6471rem; font-weight: 500; line-height: 1; white-space: nowrap;
@@ -1154,6 +1209,11 @@ details.area:not([open]) .area-line {
 .hb-good { background: var(--wood); color: var(--wood-on); }
 .hb-avoid { background: var(--fire); color: var(--fire-on); }
 .hb[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+.hour-picks, .checkin-notes { display: grid; }
+/* All children share one cell; only the shown one is visible. The cell is as
+   tall as the tallest child, so switching never changes the height. */
+.hour-picks > *, .checkin-notes > * { grid-area: 1 / 1; }
+.hour-picks > [data-shown='false'], .checkin-notes > [data-shown='false'] { visibility: hidden; }
 .hour-pick { font-size: 0.7647rem; line-height: 1.55; color: var(--text-dim); }
 .hour-pick-head { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .hour-pick ul { margin: 4px 0 0; padding-left: 18px; }
@@ -1173,7 +1233,7 @@ details.area:not([open]) .area-line {
 .checkin h2 { margin-bottom: 10px; }
 .checkin-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 button.soft { background: var(--surface-2); color: var(--text); font-weight: 500; }
-.checkin-done { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 0.8235rem; }
+button.soft[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
 .checkin .note { margin-top: 10px; }
 
 .more-link, .btn {
