@@ -32,7 +32,17 @@ export interface Provider {
     system: string,
     user: string,
     onDelta: (t: string) => void,
+    opts?: StreamOptions,
   ): Promise<ProviderResult>;
+}
+
+export interface StreamOptions {
+  /**
+   * How much the model may reason before it writes. 'minimal' suits short
+   * writing from facts already given (a tarot reading): thinking there only
+   * delays the first word. Only Gemini acts on it; others ignore it.
+   */
+  readonly thinking?: 'minimal' | 'low';
 }
 
 const env = (k: string): string | undefined => process.env[k] || undefined;
@@ -139,7 +149,7 @@ function geminiProvider(key: string): Provider {
   // that spikes "high demand" 503s. The lite model is rarely busy; a reading
   // on it beats no reading.
   const fallback = env('GEMINI_FALLBACK_MODEL') ?? 'gemini-3.1-flash-lite';
-  const call = (m: string, system: string, user: string, signal?: AbortSignal) => fetch(
+  const call = (m: string, system: string, user: string, signal?: AbortSignal, thinking?: StreamOptions['thinking']) => fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse`,
     {
       method: 'POST',
@@ -149,7 +159,10 @@ function geminiProvider(key: string): Provider {
         contents: [{ role: 'user', parts: [{ text: user }] }],
         // Thinking tokens count against this on the thinking Flash models; too
         // small a cap ends the visible reply mid-sentence with MAX_TOKENS.
-        generationConfig: { maxOutputTokens: 8192, temperature: 0.7 },
+        generationConfig: {
+          maxOutputTokens: 8192, temperature: 0.7,
+          ...(thinking ? { thinkingConfig: { thinkingLevel: thinking } } : {}),
+        },
       }),
       signal,
     },
@@ -158,21 +171,28 @@ function geminiProvider(key: string): Provider {
   // until the function's 60s limit kills it and the page waits on nothing. Each
   // model gets a budget to START replying; past it, it counts as busy.
   const START_MS = 20_000;
-  const tryCall = async (m: string, system: string, user: string): Promise<Response | null> => {
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), START_MS);
-    try { return await call(m, system, user, ac.signal); }
-    catch (e) { if (ac.signal.aborted) return null; throw e; }
-    finally { clearTimeout(timer); }
+  const tryCall = async (m: string, system: string, user: string, thinking?: StreamOptions['thinking']): Promise<Response | null> => {
+    const once = async (th: StreamOptions['thinking']) => {
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), START_MS);
+      try { return await call(m, system, user, ac.signal, th); }
+      catch (e) { if (ac.signal.aborted) return null; throw e; }
+      finally { clearTimeout(timer); }
+    };
+    const res = await once(thinking);
+    // An older model set through GEMINI_MODEL may not take thinkingLevel
+    // (2.5 models use a budget instead): ask again without it rather than fail.
+    if (thinking && res?.status === 400) return once(undefined);
+    return res;
   };
   const busy = (r: Response | null) => !r || r.status === 503 || r.status === 429;
   return {
     id: 'gemini',
     label: 'Gemini',
     model,
-    async stream(system, user, onDelta) {
-      let res = await tryCall(model, system, user);
-      if (busy(res) && fallback !== model) res = await tryCall(fallback, system, user);
+    async stream(system, user, onDelta, opts) {
+      let res = await tryCall(model, system, user, opts?.thinking);
+      if (busy(res) && fallback !== model) res = await tryCall(fallback, system, user, opts?.thinking);
       if (!res) throw new Error('Gemini is busy right now; try again in a minute.');
 
       if (!res.ok) {

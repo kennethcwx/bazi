@@ -59,3 +59,31 @@ describe('gemini that never answers', () => {
     vi.useRealTimers();
   });
 });
+
+describe('gemini thinking level', () => {
+  const body = (f: ReturnType<typeof vi.fn>, i: number) => JSON.parse(String((f.mock.calls[i]![1] as RequestInit).body));
+
+  it('asks for minimal thinking when the caller wants a quick reply (tarot)', async () => {
+    const f = vi.fn(async () => sse(frame([{ text: '牌' }], 'STOP')));
+    vi.stubGlobal('fetch', f);
+    await gemini().stream('s', 'u', () => {}, { thinking: 'minimal' });
+    expect(body(f, 0).generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'minimal' });
+  });
+
+  it('leaves the model default alone when not asked (the chart readings)', async () => {
+    const f = vi.fn(async () => sse(frame([{ text: '牌' }], 'STOP')));
+    vi.stubGlobal('fetch', f);
+    await gemini().stream('s', 'u', () => {});
+    expect(body(f, 0).generationConfig.thinkingConfig).toBeUndefined();
+  });
+
+  it('retries without the setting when an older model rejects it', async () => {
+    const f = vi.fn()
+      .mockImplementationOnce(async () => new Response('{"error":{"message":"thinking_level is not supported"}}', { status: 400 }))
+      .mockImplementationOnce(async () => sse(frame([{ text: '可读' }], 'STOP')));
+    vi.stubGlobal('fetch', f);
+    const r = await gemini().stream('s', 'u', () => {}, { thinking: 'minimal' });
+    expect(r.text).toBe('可读');
+    expect(body(f, 1).generationConfig.thinkingConfig).toBeUndefined();
+  });
+});

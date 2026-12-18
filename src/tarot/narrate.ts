@@ -66,6 +66,9 @@ export async function narrateTarot(
     locale === 'zh' ? SYSTEM_ZH : SYSTEM_EN,
     tarotUserMessage(question, topic, spread, locale),
     onDelta,
+    // The cards and their meanings are already on the table; the model only
+    // has to write. Reasoning first (Flash's default) held back the first word.
+    { thinking: 'minimal' },
   );
   return { text: r.text, source: provider.id };
 }
