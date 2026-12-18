@@ -1258,3 +1258,64 @@ button.soft[aria-pressed='true'] { background: var(--accent); color: var(--on-ac
 @media (prefers-reduced-motion: reduce) {
   .btn:active { transform: none; }
 }
+
+/* ---------- Today: loading and retry ---------- */
+.skeleton { display: grid; gap: 12px; }
+.skeleton .areas { margin-top: 0; }
+.sk { background: var(--surface-2); border-radius: var(--radius); animation: sk-pulse 1.4s ease-in-out infinite; }
+.sk-hero { height: 176px; border-radius: 24px; }
+.sk-area { height: 104px; }
+.sk-hours { height: 150px; }
+@keyframes sk-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+.err-retry { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.err-retry button { flex: none; }
+
+/* ---------- Your days ---------- */
+.month-nav { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; margin-bottom: 12px; }
+.month-nav button { padding: 0; min-height: var(--tap); }
+.month-nav button:disabled { opacity: 0.5; }
+.cal-card { padding: 12px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-wd { text-align: center; font-size: 0.6471rem; color: var(--text-faint); padding: 2px 0 4px; }
+.cal-day {
+  position: relative; aspect-ratio: 1 / 1.15; min-height: var(--tap); padding: 4px;
+  border-radius: 10px; background: var(--surface-2); color: var(--text);
+  display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
+  font-weight: 500; font-size: 0.7647rem;
+}
+.cal-day.is-future { color: var(--text-faint); }
+.cal-day.is-today { box-shadow: 0 0 0 2px var(--text); }
+/* Logged outcome as a tint, with lightness apart so it doesn't rest on hue alone. */
+.cal-day.log-smooth, .lg .log-smooth { background: color-mix(in srgb, var(--wood) 30%, var(--surface)); }
+.cal-day.log-mixed, .lg .log-mixed { background: color-mix(in srgb, var(--earth) 45%, var(--surface)); }
+.cal-day.log-rough, .lg .log-rough { background: color-mix(in srgb, var(--fire) 38%, var(--surface)); }
+.cal-num { font-variant-numeric: tabular-nums; line-height: 1; }
+.cal-form { position: absolute; top: 4px; right: 5px; font-size: 0.5294rem; line-height: 1; }
+.cal-form.f-steady { color: var(--wood-text); }
+.cal-form.f-low { color: var(--fire-text); }
+.cal-dots { display: flex; gap: 2px; min-height: 5px; }
+.cal-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--text); opacity: 0.7; }
+.cal-legend {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
+  margin-top: 12px; font-size: 0.6471rem; color: var(--text-dim);
+}
+.cal-legend .lg { display: inline-flex; align-items: center; gap: 4px; }
+.cal-legend .lg i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.cal-legend .lg-line { flex-basis: 100%; }
+.cal-legend .lg-break { flex-basis: 100%; height: 0; }
+.cal-legend .lg { white-space: nowrap; }
+.tally h2 { margin-bottom: 6px; }
+.tally-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.7647rem; font-variant-numeric: tabular-nums; table-layout: fixed; }
+/* Same columns in both tables so the counts line up down the card. */
+.tally-table tr > :first-child { width: 46%; }
+.tally-table caption { text-align: left; font-weight: 600; font-size: 0.7647rem; padding-bottom: 6px; }
+.tally-table th, .tally-table td { padding: 8px 4px; border-top: 1px solid var(--line-soft); text-align: center; }
+.tally-table th[scope='row'] { text-align: left; font-weight: 500; }
+.tally-table thead th { border-top: 0; color: var(--text-dim); font-weight: 500; }
+.tally-n { color: var(--text-faint); font-weight: 400; }
+.day-reads { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; margin: 4px 0 16px; font-size: 0.8824rem; }
+.day-reads dt { color: var(--text-dim); }
+.day-reads dd { margin: 0; }
+.day-log-h { margin: 0 0 10px; font-size: 0.8824rem; font-weight: 600; }
+.sheet .checkin-row + .note { margin-top: 8px; }

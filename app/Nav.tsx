@@ -11,7 +11,7 @@ import { usePathname } from 'next/navigation';
 import type { Locale } from '../src/i18n/text';
 
 const LINKS = [
-  { href: '/', zh: '今日', en: 'Today', match: ['/'] },
+  { href: '/', zh: '今日', en: 'Today', match: ['/', '/days'] },
   { href: '/chart', zh: '命盘', en: 'Chart', match: ['/chart'] },
   { href: '/explore', zh: '探索', en: 'Explore', match: ['/explore', '/horoscope', '/tarot'] },
 ] as const;

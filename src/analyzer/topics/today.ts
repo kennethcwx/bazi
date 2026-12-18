@@ -208,3 +208,49 @@ export function readToday(chart: Chart, isoDate: string, where?: HoursPlace): To
     })(),
   };
 }
+
+/** A day reduced to what a calendar cell needs: no hours, no notes. */
+export interface DaySummary {
+  readonly date: string;
+  readonly ganZhi: string;
+  readonly element: Element;
+  readonly form: Form;
+  readonly relationship: { readonly mode: Mode; readonly band: Band };
+  readonly work: { readonly mode: WorkMode; readonly band: Band };
+  readonly money: { readonly mode: MoneyMode; readonly band: Band };
+  /** How many of love, work and money register (are not quiet) that day. */
+  readonly inPlay: number;
+}
+
+/**
+ * The same judgements as readToday, for one date, without the hours and the
+ * notes. The history calendar asks for a month of these at once.
+ */
+export function readDaySummary(chart: Chart, isoDate: string, favour = favourOf(chart)): DaySummary {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+  const date = new Date(Date.UTC(y, m - 1, d, 12));
+  const cycle = transitPillars(y, m, d).day;
+  const stem = cycle.getHeavenStem().getName();
+  const branch = cycle.getEarthBranch().getName();
+  const day = scoreDay(chart, date, favour, layersOf(chart, date));
+  const work = readWorkDay(chart, { stem, branch });
+  const money = readMoneyDay(chart, favour, { stem, branch });
+  const relationship = { mode: day.mode, band: day.band };
+  return {
+    date: isoDate,
+    ganZhi: cycle.getName(),
+    element: elementOfStem(stem),
+    form: day.form,
+    relationship,
+    work: { mode: work.mode, band: work.band },
+    money: { mode: money.mode, band: money.band },
+    inPlay: [relationship.band, work.band, money.band].filter((b) => b !== 'quiet').length,
+  };
+}
+
+/** Every date of a "YYYY-MM" month. */
+export function datesOfMonth(month: string): string[] {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+}

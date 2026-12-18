@@ -45,7 +45,7 @@ export function Compatibility({ selfBirth, locale }: {
   const [pname, setPname] = useState('');
   const [pdate, setPdate] = useState('');
   const [ptime, setPtime] = useState('');
-  const [pgender, setPgender] = useState<'male' | 'female'>('female');
+  const [pgender, setPgender] = useState<'male' | 'female' | ''>('');
   const [data, setData] = useState<CompatData | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export function Compatibility({ selfBirth, locale }: {
     setPname(p?.label ?? '');
     setPdate(p?.date ?? '');
     setPtime(p?.time ?? '');
-    setPgender(p?.gender ?? 'female');
+    setPgender(p?.gender ?? '');
   }
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export function Compatibility({ selfBirth, locale }: {
 
   function toRecord(): SavedBirth {
     return {
-      date: pdate, time: ptime, gender: pgender,
+      date: pdate, time: ptime, gender: pgender || undefined,
       placeIndex: place, timeKnown, useTrueSolarTime: true,
       label: pname,
     };
@@ -177,8 +177,9 @@ export function Compatibility({ selfBirth, locale }: {
           </div>
           <div>
             <label htmlFor="pgender">{UI.gender[locale]}</label>
-            <select id="pgender" name="pgender" value={pgender}
+            <select id="pgender" name="pgender" value={pgender} required
               onChange={(e) => setPgender(e.target.value as 'male' | 'female')}>
+              <option value="" disabled>{UI.chooseGender[locale]}</option>
               <option value="male">{UI.male[locale]}</option>
               <option value="female">{UI.female[locale]}</option>
             </select>

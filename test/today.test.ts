@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { buildChart, transitPillars } from '../src/engine/chart';
-import { readToday, solarHourRanges, ELEMENT_COLOUR, ELEMENT_DIRECTION, SOLAR_TERM } from '../src/analyzer/topics/today';
+import { readToday, readDaySummary, datesOfMonth, solarHourRanges, ELEMENT_COLOUR, ELEMENT_DIRECTION, SOLAR_TERM } from '../src/analyzer/topics/today';
 import { HOUR_RANGES } from '../src/analyzer/topics/forecast';
 import { favourOf, forecastRelationship } from '../src/analyzer/topics/forecast';
 import { dayTenGod } from '../src/analyzer/topics/dayread';
@@ -151,5 +151,29 @@ describe('today — hours on solar time', () => {
     // The hours themselves (pillar, band) do not move; only their clock ranges.
     expect(readToday(sgChart, '2026-12-17').hours.map((h) => h.band))
       .toEqual(readToday(onClock, '2026-12-17').hours.map((h) => h.band));
+  });
+});
+
+describe('day summaries — the history calendar', () => {
+  it('agrees with the full Today read on every day of a month', () => {
+    for (let d = 1; d <= 31; d++) {
+      const iso = `2026-12-${String(d).padStart(2, '0')}`;
+      const full = readToday(chart, iso);
+      const s = readDaySummary(chart, iso);
+      expect(s.ganZhi).toBe(full.ganZhi);
+      expect(s.form).toBe(full.form);
+      expect(s.relationship).toEqual({ mode: full.relationship.mode, band: full.relationship.band });
+      expect(s.work).toEqual({ mode: full.work.mode, band: full.work.band });
+      expect(s.money).toEqual({ mode: full.money.mode, band: full.money.band });
+      expect(s.inPlay).toBe([full.relationship.band, full.work.band, full.money.band].filter((b) => b !== 'quiet').length);
+    }
+  });
+});
+
+describe('datesOfMonth', () => {
+  it('lists every day of a month, leap years included', () => {
+    expect(datesOfMonth('2026-12')).toHaveLength(31);
+    expect(datesOfMonth('2028-02')).toHaveLength(29);
+    expect(datesOfMonth('2026-02').at(-1)).toBe('2026-02-28');
   });
 });

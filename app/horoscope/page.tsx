@@ -201,7 +201,7 @@ export default function Horoscope() {
     e.preventDefault();
     const mine = loadSelf();
     saveSelf({
-      date, time: timeKnown ? time : '', gender: mine?.gender ?? 'male', placeIndex: place, timeKnown,
+      date, time: timeKnown ? time : '', ...(mine?.gender ? { gender: mine.gender } : {}), placeIndex: place, timeKnown,
       useTrueSolarTime: mine?.useTrueSolarTime ?? true,
     });
     setRemembered(true); setEditing(false);
