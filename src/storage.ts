@@ -26,7 +26,11 @@ export const SLOTS: readonly Slot[] = [0, 1];
 export interface SavedBirth {
   readonly date: string;          // YYYY-MM-DD
   readonly time: string;          // HH:MM, empty when unknown
-  readonly gender: 'male' | 'female';
+  /**
+   * Absent until the person has chosen it. The natal page saves a birth
+   * without one, and a silent default used to stand in for a real answer.
+   */
+  readonly gender?: 'male' | 'female';
   readonly placeIndex: number;
   readonly timeKnown: boolean;
   readonly useTrueSolarTime: boolean;
@@ -49,11 +53,10 @@ function read(key: string): SavedBirth | null {
     // Validate rather than trust: this survives a format change without
     // crashing on whatever an older version wrote.
     if (typeof parsed.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) return null;
-    if (parsed.gender !== 'male' && parsed.gender !== 'female') return null;
     return {
       date: parsed.date,
       time: typeof parsed.time === 'string' ? parsed.time : '',
-      gender: parsed.gender,
+      ...(parsed.gender === 'male' || parsed.gender === 'female' ? { gender: parsed.gender } : {}),
       placeIndex: Number.isInteger(parsed.placeIndex) ? parsed.placeIndex as number : 0,
       timeKnown: parsed.timeKnown !== false,
       useTrueSolarTime: parsed.useTrueSolarTime !== false,

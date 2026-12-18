@@ -23,6 +23,7 @@ export const UI = {
   gender: t('性别', 'Gender'),
   male: t('男', 'Male'),
   female: t('女', 'Female'),
+  chooseGender: t('请选择', 'Choose…'),
   birthPlace: t('出生地', 'Place of birth'),
   placeSearch: t('搜索城市／地区…', 'Search city or region…'),
   placeNoMatch: t('没有相符的城市。试试国家名，或邻近的大城市。',

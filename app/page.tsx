@@ -14,7 +14,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Drawer } from '@base-ui/react/drawer';
+import { Sheet } from './Sheet';
+import { readCheckIns, writeCheckIn, type CheckIn } from './checkins';
 import Nav from './Nav';
 import { useLocale, LangSwitch, savedLocale } from './useLocale';
 import { birthPayload, localIso } from './birth';
@@ -26,7 +27,6 @@ import type { Element } from '../src/engine/types';
 /** One life area's read: a mode (only when the day registers), and its notes. */
 interface AreaRead { mode: string; modeLabel: string; band: string; notes: string[] }
 type HourBand = 'good' | 'neutral' | 'avoid';
-type CheckIn = 'smooth' | 'mixed' | 'rough';
 
 interface TodayData {
   date: string;
@@ -77,32 +77,20 @@ const TEXT = {
   loggedAs: t('已记下，再点一次可取消。', 'Logged. Tap it again to clear.'),
   close: t('关闭', 'Close'),
   quietMeans: t('今天这方面没有结构上的牵动，下面几条只是背景。', 'Nothing structural is touched today, so the lines below are background.'),
-  month: t('看整个月', 'See the month'),
+  month: t('我的日子', 'Your days'),
   setupTitle: t('先填生辰', 'Add your birth details'),
   setupBody: t('今日的推算要对照你的命盘。填一次，之后每天打开就能看到。',
     'Today is read against your chart. Fill it in once and it shows here every day.'),
   setupCta: t('去填写', 'Set up my chart'),
+  genderTitle: t('还差性别', 'One detail missing'),
+  genderBody: t('性别决定大运顺逆和配偶星，今日的推算需要它。补上就好。',
+    'Your gender sets the direction of your luck pillars and which star is your spouse star, so today\'s read needs it.'),
+  genderCta: t('去补上', 'Add it'),
+  retry: t('重试', 'Try again'),
   errConnect: t('连接失败，请稍后再试。', 'Could not connect. Try again shortly.'),
   loading: t('推算中…', 'Reading the day…'),
 };
 
-const CHECKIN_KEY = 'bazi_checkin';
-
-function readCheckIns(): Record<string, CheckIn> {
-  try {
-    const raw = window.localStorage.getItem(CHECKIN_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch { return {}; }
-}
-
-function writeCheckIn(date: string, v: CheckIn | null) {
-  try {
-    const all = readCheckIns();
-    if (v) all[date] = v; else delete all[date];
-    window.localStorage.setItem(CHECKIN_KEY, JSON.stringify(all));
-  } catch { /* storage unavailable: the check-in is a nicety */ }
-}
 
 const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
 
@@ -183,37 +171,17 @@ function AreaCard({ view, empty, onOpen }: { view: AreaView; empty: string; onOp
  * tap, focus trapping and returning focus to the card.
  */
 function AreaSheet({ view, locale, onClose }: { view: AreaView | null; locale: Locale; onClose: () => void }) {
-  // Keep the last view while the sheet animates out, so it doesn't empty mid-slide.
-  const [shown, setShown] = useState<AreaView | null>(view);
-  useEffect(() => { if (view) setShown(view); }, [view]);
-  const v = view ?? shown;
   return (
-    <Drawer.Root open={view !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <Drawer.Portal>
-        <Drawer.Backdrop className="sheet-backdrop" />
-        <Drawer.Viewport className="sheet-viewport">
-          <Drawer.Popup className="sheet">
-            <div className="sheet-handle" aria-hidden="true" />
-            {v && (
-              <Drawer.Content className="sheet-content">
-                <div className="sheet-head">
-                  <Drawer.Title className="sheet-title">{v.name}</Drawer.Title>
-                  <span className={`pill ${v.pillClass}`}>{v.pill}</span>
-                </div>
-                <Drawer.Description className="sheet-basis">
-                  {SHEET_BASIS[v.key][locale]}
-                  {v.quiet && ` ${TEXT.quietMeans[locale]}`}
-                </Drawer.Description>
-                <ul className="sheet-notes">
-                  {v.notes.map((n) => <li key={n}>{n}</li>)}
-                </ul>
-                <Drawer.Close className="sheet-close">{TEXT.close[locale]}</Drawer.Close>
-              </Drawer.Content>
-            )}
-          </Drawer.Popup>
-        </Drawer.Viewport>
-      </Drawer.Portal>
-    </Drawer.Root>
+    <Sheet
+      item={view}
+      onClose={onClose}
+      closeLabel={TEXT.close[locale]}
+      title={(v) => v.name}
+      aside={(v) => <span className={`pill ${v.pillClass}`}>{v.pill}</span>}
+      description={(v) => <>{SHEET_BASIS[v.key][locale]}{v.quiet && ` ${TEXT.quietMeans[locale]}`}</>}
+    >
+      {(v) => <ul className="sheet-notes">{v.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+    </Sheet>
   );
 }
 
@@ -260,7 +228,7 @@ export default function Today() {
     setDate(today);
     setSelf(mine);
     setCheckIn(readCheckIns()[today] ?? null);
-    if (mine) void load(mine, savedLocale(), today);
+    if (mine?.gender) void load(mine, savedLocale(), today);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -302,17 +270,38 @@ export default function Today() {
         <LangSwitch locale={L} onChange={changeLocale} />
       </div>
 
-      {self === null && (
+      {(self === null || (self && !self.gender)) && (
         <section className="card setup">
-          <h2>{TEXT.setupTitle[L]}</h2>
-          <p className="sub">{TEXT.setupBody[L]}</p>
-          <Link href="/chart" className="btn">{TEXT.setupCta[L]}</Link>
+          <h2>{self ? TEXT.genderTitle[L] : TEXT.setupTitle[L]}</h2>
+          <p className="sub">{self ? TEXT.genderBody[L] : TEXT.setupBody[L]}</p>
+          {/* ?setup=1 sends them back here once the chart is cast. */}
+          <Link href="/chart?setup=1" className="btn">{self ? TEXT.genderCta[L] : TEXT.setupCta[L]}</Link>
         </section>
       )}
 
-      {error && <div className="err" role="alert">{error}</div>}
+      {error && (
+        <div className="err err-retry" role="alert">
+          <span>{error}</span>
+          {self && date && (
+            <button type="button" className="soft" onClick={() => { setError(null); void load(self, L, date); }}>
+              {TEXT.retry[L]}
+            </button>
+          )}
+        </div>
+      )}
 
-      {self && !data && !error && <p className="note" aria-live="polite">{TEXT.loading[L]}</p>}
+      {/* A placeholder in the real layout's shape, so the screen fills in
+          rather than appearing all at once under a line of text. */}
+      {self?.gender && !data && !error && (
+        <div className="skeleton" aria-busy="true" aria-label={TEXT.loading[L]}>
+          <div className="sk sk-hero" />
+          <div className="areas">
+            <div className="sk sk-area" /><div className="sk sk-area" />
+            <div className="sk sk-area" /><div className="sk sk-area" />
+          </div>
+          <div className="sk sk-hours" />
+        </div>
+      )}
 
       {data && (
         <>
@@ -406,7 +395,7 @@ export default function Today() {
             </div>
           </section>
 
-          <Link href="/chart" className="more-link">{TEXT.month[L]} →</Link>
+          <Link href="/days" className="more-link">{TEXT.month[L]} →</Link>
         </>
       )}
 

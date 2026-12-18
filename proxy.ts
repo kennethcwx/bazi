@@ -12,7 +12,10 @@ import { COOKIE_NAME, verifyToken } from './src/auth/session';
 
 export const config = {
   // Everything but Next's own assets and the favicon.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // The manifest and icons stay outside the PIN: a phone fetches them without
+  // the session cookie when adding the app to its home screen, and they say
+  // nothing about anyone.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon.png|apple-icon.png|icons/).*)'],
 };
 
 const PUBLIC_PATHS = new Set(['/unlock', '/api/unlock']);

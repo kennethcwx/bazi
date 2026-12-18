@@ -35,6 +35,7 @@ import { Compatibility } from '../Compatibility';
 import { PlacePicker } from '../PlacePicker';
 import { useAbort } from '../useAbort';
 import Nav from '../Nav';
+import { useRouter } from 'next/navigation';
 import { PLACES, DEFAULT_PLACE } from '../../src/places';
 import { loadSelf, saveSelf, forgetAll, hasSaved, type SavedBirth } from '../../src/storage';
 import { savedLocale } from '../useLocale';
@@ -293,7 +294,10 @@ export default function Page() {
   // tapped Cast without noticing it was not theirs.
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
-  const [gender, setGender] = useState<'male' | 'female'>('male');
+  // No default: a pre-chosen gender is a guess the person may not notice,
+  // and it flips the 大运 direction and the spouse star.
+  const router = useRouter();
+  const [gender, setGender] = useState<'male' | 'female' | ''>('');
   const [remembered, setRemembered] = useState(false);
   // A remembered birth shows as one line, not the form it already filled.
   const [editing, setEditing] = useState(false);
@@ -336,7 +340,7 @@ export default function Page() {
   function showStored(b: SavedBirth, forLocale: Locale) {
     setDate(b.date);
     setTime(b.time);
-    setGender(b.gender);
+    setGender(b.gender ?? '');
     setPlace(b.placeIndex);
     setTimeKnown(b.timeKnown);
     setTrueSolar(b.useTrueSolarTime);
@@ -363,7 +367,7 @@ export default function Page() {
         signal,
       });
       const json = await res.json();
-      if (!res.ok) { setError(json.error ?? UI.errCast[forLocale]); setResult(null); }
+      if (!res.ok) { setError(json.error ?? UI.errCast[forLocale]); setResult(null); return false; }
       else {
         setResult(json as Result);
         if (scroll) {
@@ -371,10 +375,12 @@ export default function Page() {
             resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
           );
         }
+        return true;
       }
     } catch {
-      if (signal.aborted) return;
+      if (signal.aborted) return false;
       setError(UI.errConnect[forLocale]);
+      return false;
     } finally {
       if (!signal.aborted) setBusy(false);
     }
@@ -414,7 +420,7 @@ export default function Page() {
   const lateZiRule = timeKnown && lateZiSame && nearLateZi(time) ? 'same-day' as const : 'next-day' as const;
 
   const currentBirth = () =>
-    birthPayload({ date, time, gender, placeIndex: place, timeKnown, useTrueSolarTime: trueSolar, lateZi: lateZiRule });
+    birthPayload({ date, time, gender: gender || undefined, placeIndex: place, timeKnown, useTrueSolarTime: trueSolar, lateZi: lateZiRule });
 
   function forget() {
     forgetAll();
@@ -428,10 +434,12 @@ export default function Page() {
     lastInput.current = payload;
     // Remembering on cast rather than behind a checkbox: the user has already
     // typed it, and a "remember me" box they must find is friction for no gain.
-    saveSelf({ date, time, gender, placeIndex: place, timeKnown, useTrueSolarTime: trueSolar, lateZi: lateZiRule });
+    saveSelf({ date, time, gender: gender || undefined, placeIndex: place, timeKnown, useTrueSolarTime: trueSolar, lateZi: lateZiRule });
     setRemembered(true);
     setEditing(false);
-    await castChart(payload, locale, true);
+    const ok = await castChart(payload, locale, true);
+    // Arrived from Today's setup card: the point was Today, so go back to it.
+    if (ok && new URLSearchParams(window.location.search).get('setup') === '1') router.push('/');
   }
 
   /** Stream a reading for one template. */
@@ -547,7 +555,7 @@ export default function Page() {
 
       {remembered && !editing ? (
         <p className="remembered">
-          {date} · {timeKnown ? time : UI.timeUnknown[L]} · {UI[gender][L]} · {PLACES[place]?.[L]}
+          {date} · {timeKnown ? time : UI.timeUnknown[L]} · {gender ? UI[gender][L] : '—'} · {PLACES[place]?.[L]}
           <button type="button" className="linkish" onClick={() => setEditing(true)}>{UI.change[L]}</button>
           <button type="button" className="linkish" onClick={forget}>{UI.forget[L]}</button>
         </p>
@@ -565,8 +573,9 @@ export default function Page() {
         </div>
         <div>
           <label htmlFor="gender">{UI.gender[L]}</label>
-          <select id="gender" name="gender" value={gender}
+          <select id="gender" name="gender" value={gender} required
             onChange={(e) => setGender(e.target.value as 'male' | 'female')}>
+            <option value="" disabled>{UI.chooseGender[L]}</option>
             <option value="male">{UI.male[L]}</option>
             <option value="female">{UI.female[L]}</option>
           </select>

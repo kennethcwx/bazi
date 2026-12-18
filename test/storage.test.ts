@@ -100,6 +100,17 @@ describe('remembering a birth', () => {
   });
 });
 
+describe('gender is optional in storage', () => {
+  // An older save, or one made before gender was asked, keeps the birth
+  // details; Today then asks for gender instead of losing the chart.
+  it('keeps the birth details and drops a bogus gender', () => {
+    store.setItem('bazi_partner', JSON.stringify({ date: '1990-06-15', gender: 'other' }));
+    const p = loadPartner();
+    expect(p?.date).toBe('1990-06-15');
+    expect(p?.gender).toBeUndefined();
+  });
+});
+
 describe('surviving bad stored data', () => {
   // A stored value can be from an older version of the app, hand-edited, or
   // truncated. None of those may reach the engine as a birth input.
@@ -108,7 +119,6 @@ describe('surviving bad stored data', () => {
     ['an empty object', '{}'],
     ['a missing date', JSON.stringify({ gender: 'male' })],
     ['a malformed date', JSON.stringify({ date: '15/06/1990', gender: 'male' })],
-    ['a bogus gender', JSON.stringify({ date: '1990-06-15', gender: 'other' })],
     ['a null', 'null'],
     ['an array', '[]'],
   ];
