@@ -16,7 +16,7 @@ import Nav from '../Nav';
 import { Sheet } from '../Sheet';
 import { useLocale, LangSwitch, savedLocale } from '../useLocale';
 import { birthPayload, localIso } from '../birth';
-import { readCheckIns, writeCheckIn, type CheckIn } from '../checkins';
+import { readCheckIns, readCheckInTimes, writeCheckIn, loggedTime, type CheckIn } from '../checkins';
 import { loadSelf, type SavedBirth } from '../../src/storage';
 import { t, type Locale } from '../../src/i18n/text';
 import type { Element } from '../../src/engine/types';
@@ -50,6 +50,7 @@ const TEXT = {
   mixed: t('一般', 'Mixed'),
   rough: t('不顺', 'Rough'),
   howWent: t('这天过得怎样？', 'How did it go?'),
+  loggedAt: t('{time} 记下', 'Logged at {time}'),
   notYet: t('还没到这天，到时再记。', 'This day hasn\'t happened yet.'),
   tapAgain: t('再点一次可取消。', 'Tap it again to clear.'),
   legendLogged: t('你记下的', 'You logged'),
@@ -109,6 +110,7 @@ export default function Days() {
   const [month, setMonth] = useState<string | null>(null);
   const [cache, setCache] = useState<Record<string, Day>>({});
   const [logs, setLogs] = useState<Record<string, CheckIn>>({});
+  const [times, setTimes] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -140,6 +142,7 @@ export default function Days() {
     setToday(now);
     setMonth(monthOf(now));
     setLogs(logged);
+    setTimes(readCheckInTimes());
     if (mine?.gender) {
       const loc = savedLocale();
       void fetchDays(mine, { calendarMonth: monthOf(now) }, loc);
@@ -167,6 +170,7 @@ export default function Days() {
   function log(date: string, v: CheckIn | null) {
     writeCheckIn(date, v);
     setLogs(readCheckIns());
+    setTimes(readCheckInTimes());
   }
 
   // The tally: logged days that have a read, grouped two ways.
@@ -333,7 +337,10 @@ export default function Days() {
                         onClick={() => log(d.date, v === o ? null : o)}>{TEXT[o][L]}</button>
                     ))}
                   </div>
-                  <p className="note">{TEXT.tapAgain[L]}</p>
+                  <p className="note">
+                    {v && loggedTime(times[d.date], L) ? `${TEXT.loggedAt[L].replace('{time}', loggedTime(times[d.date], L)!)}${L === 'zh' ? '，' : '. '}` : ''}
+                    {TEXT.tapAgain[L]}
+                  </p>
                 </>
               )}
             </>
