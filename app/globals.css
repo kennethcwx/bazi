@@ -1216,7 +1216,9 @@ button.area:active:not(:disabled) { transform: scale(0.98); }
 }
 .hb-good { background: var(--wood); color: var(--wood-on); }
 .hb-avoid { background: var(--fire); color: var(--fire-on); }
-.hb[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+/* The ring sits inside the block: the blocks are 3px apart, so a ring drawn
+   outside ran over its neighbours and was clipped at the strip's edges. */
+.hb[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--text), inset 0 0 0 4px var(--surface); }
 .hour-picks, .checkin-notes { display: grid; }
 /* All children share one cell; only the shown one is visible. The cell is as
    tall as the tallest child, so switching never changes the height. */

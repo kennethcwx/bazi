@@ -13,6 +13,7 @@
 import { NextResponse } from 'next/server';
 import { buildChart, annualLuck, sexagenaryYearOf } from '../../../src/engine/chart';
 import { scoreMonths } from '../../../src/analyzer/topics/monthly';
+import { scoreYear } from '../../../src/analyzer/topics/yearly';
 import { analyzeChart } from '../../../src/analyzer/index';
 import { renderFinding } from '../../../src/analyzer/findings';
 import { findShenSha } from '../../../src/analyzer/shensha';
@@ -66,16 +67,25 @@ export async function POST(req: Request) {
     const [fromYear, toYear] = active
       ? [active.startYear, active.endYear]
       : [nowYear, nowYear + 9];
-    const annual = annualLuck(chart, fromYear, toYear).map((a) => ({
-      year: a.year,
-      age: a.age,
-      ganZhi: a.ganZhi,
-      stem: a.stem,
-      branch: a.branch,
-      stemTenGod: a.stemTenGod,
-      branchTenGod: a.branchMainTenGod,
-      current: a.year === nowYear,
-    }));
+    // Each 流年 carries the same score, verdict and reasons as a decade or a
+    // month (src/analyzer/topics/yearly.ts), so a This year card and a
+    // comparison of years can say how a year reads, not only what it is.
+    const annual = annualLuck(chart, fromYear, toYear).map((a) => {
+      const y = scoreYear(chart, analysis.yongShen, a);
+      return {
+        year: a.year,
+        age: a.age,
+        ganZhi: a.ganZhi,
+        stem: a.stem,
+        branch: a.branch,
+        stemTenGod: a.stemTenGod,
+        branchTenGod: a.branchMainTenGod,
+        score: y.score,
+        verdict: y.verdict,
+        notes: y.notes.map((n) => n[locale]),
+        current: a.year === nowYear,
+      };
+    });
 
     // 流月 for the 流年 in force today. Twelve cells on the decade scale, the
     // month containing today marked; the strip sits under the 流年 band.

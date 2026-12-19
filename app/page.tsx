@@ -15,7 +15,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Sheet } from './Sheet';
-import { readCheckIns, writeCheckIn, type CheckIn } from './checkins';
+import { readCheckIns, readCheckInTimes, writeCheckIn, loggedTime, type CheckIn } from './checkins';
 import Nav from './Nav';
 import { useLocale, LangSwitch, savedLocale } from './useLocale';
 import { birthPayload, localIso } from './birth';
@@ -75,6 +75,7 @@ const TEXT = {
   mixed: t('一般', 'Mixed'),
   rough: t('不顺', 'Rough'),
   loggedAs: t('已记下，再点一次可取消。', 'Logged. Tap it again to clear.'),
+  loggedAt: t('{time} 记下，再点一次可取消。', 'Logged at {time}. Tap it again to clear.'),
   close: t('关闭', 'Close'),
   quietMeans: t('今天这方面没有结构上的牵动，下面几条只是背景。', 'Nothing structural is touched today, so the lines below are background.'),
   month: t('我的日子', 'Your days'),
@@ -199,6 +200,7 @@ export default function Today() {
   const [error, setError] = useState<string | null>(null);
   const [hour, setHour] = useState<number | null>(null);
   const [checkIn, setCheckIn] = useState<CheckIn | null>(null);
+  const [checkInAt, setCheckInAt] = useState<string | null>(null);
   const [sheet, setSheet] = useState<AreaKey | null>(null);
   // Set after mount: on the server there is no "the person's today".
   const [date, setDate] = useState<string | null>(null);
@@ -228,6 +230,7 @@ export default function Today() {
     setDate(today);
     setSelf(mine);
     setCheckIn(readCheckIns()[today] ?? null);
+    setCheckInAt(readCheckInTimes()[today] ?? null);
     if (mine?.gender) void load(mine, savedLocale(), today);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -239,8 +242,10 @@ export default function Today() {
 
   function log(v: CheckIn | null) {
     if (!date) return;
+    const now = new Date();
     setCheckIn(v);
-    writeCheckIn(date, v);
+    setCheckInAt(v ? now.toISOString() : null);
+    writeCheckIn(date, v, now);
   }
 
   const L = locale;
@@ -391,7 +396,9 @@ export default function Today() {
             </div>
             <div className="checkin-notes note">
               <span data-shown={checkIn === null} aria-hidden={checkIn !== null}>{TEXT.checkInNote[L]}</span>
-              <span data-shown={checkIn !== null} aria-hidden={checkIn === null}>{TEXT.loggedAs[L]}</span>
+              <span data-shown={checkIn !== null} aria-hidden={checkIn === null}>
+                {checkInAt ? TEXT.loggedAt[L].replace('{time}', loggedTime(checkInAt, L) ?? '') : TEXT.loggedAs[L]}
+              </span>
             </div>
           </section>
 
