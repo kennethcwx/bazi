@@ -14,8 +14,10 @@ export const config = {
   // Everything but Next's own assets and the favicon.
   // The manifest and icons stay outside the PIN: a phone fetches them without
   // the session cookie when adding the app to its home screen, and they say
-  // nothing about anyone.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon.png|apple-icon.png|icons/).*)'],
+  // nothing about anyone. The same goes for the tarot card images
+  // (/tarot/<id>.avif|jpg, not the /tarot page): checking a cookie for each
+  // of up to six pictures per draw only slowed the cards down.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon.png|apple-icon.png|icons/|tarot/).*)'],
 };
 
 const PUBLIC_PATHS = new Set(['/unlock', '/api/unlock']);

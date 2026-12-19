@@ -9,7 +9,7 @@
  * The spread is genuinely random, because a spread is a question asked now.
  */
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Nav from '../Nav';
 import { LangSwitch, useLocale } from '../useLocale';
 import { useAbort } from '../useAbort';
@@ -61,12 +61,27 @@ const today = () => {
 
 function CardFace({ d, L, position, meaning: m, delay = 0 }: { d: Draw; L: 'zh' | 'en'; position?: string; meaning?: string; delay?: number }) {
   const meaning = m ?? (d.reversed ? d.card.reversed : d.card.upright)[L];
+  // The card shows its back until the face has arrived, then turns. Turning
+  // first meant that on a slow connection the last cards flipped to a blank.
+  const [ready, setReady] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    // A cached image can finish before React attaches onLoad.
+    if (img.current?.complete && img.current.naturalWidth > 0) setReady(true);
+    // Never leave a card face-down: after 4 s it turns with whatever it has.
+    const t = setTimeout(() => setReady(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
   return (
-    <div className={`tarot-card${d.reversed ? ' is-reversed' : ''}`} style={{ '--d': `${delay}ms` } as CSSProperties}>
+    <div className={`tarot-card${d.reversed ? ' is-reversed' : ''}${ready ? ' is-ready' : ''}`} style={{ '--d': `${delay}ms` } as CSSProperties}>
       {position && <div className="tarot-pos">{position}</div>}
       <div className="tarot-flip">
         <div className="tarot-back" aria-hidden />
-        <img className="tarot-img" src={`/tarot/${d.card.id}.jpg`} alt="" width={360} height={620} decoding="async" />
+        <picture>
+          <source srcSet={`/tarot/${d.card.id}.avif`} type="image/avif" />
+          <img ref={img} className="tarot-img" src={`/tarot/${d.card.id}.jpg`} alt="" width={360} height={620}
+            decoding="async" onLoad={() => setReady(true)} onError={() => setReady(true)} />
+        </picture>
       </div>
       <div className="tarot-name">{d.card.name[L]}</div>
       <div className="tarot-orient">{d.reversed ? S.reversed[L] : S.upright[L]}{d.card.suit && ` · ${d.card.suit[L]}`}</div>

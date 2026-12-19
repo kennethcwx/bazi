@@ -784,7 +784,7 @@ details.why[open] > summary::after { transform: rotate(-135deg) translateY(-1px)
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .cursor { animation: none; }
-  .tarot-flip { animation: none; }
+  .tarot-card.is-ready .tarot-flip { animation: none; }
   button:active:not(:disabled), .nav a:active, .area:active { transform: none; }
   details[open] > :not(summary) { animation-name: reveal-fade; }
 }
@@ -1017,11 +1017,17 @@ details.acc[open] > summary::after { transform: rotate(-135deg) translateY(1px);
 .tarot-card.is-reversed { border-top-color: var(--line); border-bottom: 3px solid var(--accent); }
 .tarot-flip {
   position: relative; width: 100%; max-width: 200px; aspect-ratio: 360 / 620; margin: 0 auto 12px;
-  transform-style: preserve-3d; animation: tarot-flip 0.7s cubic-bezier(0.4, 0, 0.2, 1) var(--d, 0ms) both;
+  transform-style: preserve-3d;
+  /* Face-down until the picture has loaded (is-ready), then it turns. */
+  transform: rotateY(180deg);
+}
+.tarot-card.is-ready .tarot-flip {
+  transform: none; animation: tarot-flip 0.7s cubic-bezier(0.4, 0, 0.2, 1) var(--d, 0ms) both;
 }
 /* The name and meaning arrive after the face turns, so the card is read before it is named. */
-.tarot-card .tarot-name, .tarot-card .tarot-orient, .tarot-card .tarot-meaning {
-  animation: tarot-text 0.4s ease-out calc(var(--d, 0ms) + 450ms) both;
+.tarot-card .tarot-name, .tarot-card .tarot-orient, .tarot-card .tarot-meaning { opacity: 0; }
+.tarot-card.is-ready .tarot-name, .tarot-card.is-ready .tarot-orient, .tarot-card.is-ready .tarot-meaning {
+  opacity: 1; animation: tarot-text 0.4s ease-out calc(var(--d, 0ms) + 450ms) both;
 }
 @keyframes tarot-text { from { opacity: 0; } }
 @keyframes tarot-flip { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
@@ -1030,6 +1036,8 @@ details.acc[open] > summary::after { transform: rotate(-135deg) translateY(1px);
   border-radius: 6px; border: 1px solid var(--line); backface-visibility: hidden;
 }
 .tarot-img { object-fit: cover; }
+/* <picture> is the flipping face now, so it carries the hidden back. */
+.tarot-flip > picture { position: absolute; inset: 0; backface-visibility: hidden; }
 .tarot-card.is-reversed .tarot-img { transform: rotate(180deg); }
 .tarot-back {
   transform: rotateY(180deg);
