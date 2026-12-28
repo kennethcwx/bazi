@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * Everything that is not today or the 八字 chart: the western natal chart
- * and tarot. One tap to either, so moving them out of the tab bar costs a
- * single extra step and buys a bar organised around the daily habit.
+ * Everything that is not today or the 八字 chart: the western natal chart,
+ * tarot and the destiny matrix. One tap to each, so keeping them out of the
+ * tab bar costs a single step and buys a bar organised around the daily habit.
  */
 
 import Link from 'next/link';
@@ -21,6 +21,11 @@ const ITEMS = [
     title: { zh: '塔罗', en: 'Tarot' },
     body: { zh: '抽牌问一件事。', en: 'Draw cards on one question.' },
   },
+  {
+    href: '/matrix',
+    title: { zh: '命运矩阵', en: 'Destiny Matrix' },
+    body: { zh: '出生日期算出的 22 张牌，也可两人合看。', en: 'A 22-card chart from a birth date, for one or two people.' },
+  },
 ] as const;
 
 export default function Explore() {
@@ -30,7 +35,7 @@ export default function Explore() {
       <div className="head">
         <div>
           <h1>{locale === 'zh' ? '探索' : 'Explore'}</h1>
-          <p className="sub">{locale === 'zh' ? '八字之外的两种看法。' : 'Two other ways of looking, beside BaZi.'}</p>
+          <p className="sub">{locale === 'zh' ? '八字之外的三种看法。' : 'Three other ways of looking, beside BaZi.'}</p>
         </div>
         <LangSwitch locale={locale} onChange={setLocale} />
       </div>
