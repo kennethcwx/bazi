@@ -1329,3 +1329,55 @@ button.soft[aria-pressed='true'] { background: var(--accent); color: var(--on-ac
 .day-reads dd { margin: 0; }
 .day-log-h { margin: 0 0 10px; font-size: 0.8824rem; font-weight: 600; }
 .sheet .checkin-row + .note { margin-top: 8px; }
+
+/* ---------- destiny matrix ---------- */
+/* Ink, paper and one accent per line: the 五行 hues mean elements elsewhere,
+   so only love, money and "now" borrow a colour, each with its own mark. */
+.mx-who { margin-top: 4px; }
+.mx-date .note { margin: 8px 0 0; }
+.mx-star { display: block; width: 100%; max-width: 480px; height: auto; margin: 8px auto 0; overflow: visible; }
+.mx-lines polygon, .mx-lines line { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.mx-lines .mx-channel { stroke: var(--text-faint); stroke-dasharray: 3 3; }
+.mx-ring circle { fill: var(--text-faint); }
+.mx-here { fill: var(--fire); stroke: var(--ink); stroke-width: 2; }
+.mx-node { cursor: pointer; outline: 0; -webkit-tap-highlight-color: transparent; }
+.mx-node circle { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+.mx-node text {
+  fill: var(--text); font: 500 11.5px var(--display); text-anchor: middle;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.mx-node.is-main circle { fill: var(--accent); stroke: none; }
+.mx-node.is-main text { fill: var(--on-accent); font-size: 17px; font-weight: 700; }
+.mx-node.is-family circle { fill: var(--selected); stroke: none; }
+.mx-node.is-family text { font-size: 15px; font-weight: 700; }
+.mx-node.is-centre circle { fill: var(--earth); stroke: none; }
+.mx-node.is-centre text { fill: var(--earth-on); font-size: 22px; font-weight: 700; }
+.mx-node.is-love circle { stroke: var(--fire-text); stroke-width: 1.6; }
+.mx-node.is-money circle { stroke: var(--wood-text); stroke-width: 1.6; }
+.mx-node:focus-visible circle { stroke: var(--accent-text); stroke-width: 3; }
+.mx-mark { pointer-events: none; }
+.mx-mark.is-love { fill: var(--fire-text); }
+.mx-mark.is-money { fill: var(--wood-text); font: 700 13px var(--display); text-anchor: middle; }
+.mx-hint { text-align: center; margin-top: 6px; }
+.mx-lead { font-size: 1.0588rem; font-weight: 600; letter-spacing: -0.01em; }
+.mx-ages-link { margin-top: 10px; }
+.mx-go { width: 100%; margin-top: 14px; }
+
+.mx-items { display: grid; gap: 18px; }
+.mx-item { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: start; }
+.mx-item img { display: block; width: 72px; height: auto; border-radius: 8px; }
+.mx-item h3 { margin: 0 0 6px; font-size: 1rem; font-weight: 600; }
+.mx-item p { margin: 0 0 6px; font-size: 0.8529rem; line-height: 1.5; }
+.mx-item b { display: block; font-size: 0.7059rem; font-weight: 500; color: var(--text-dim); }
+.mx-item .mx-item-label, .mx-item .mx-how { font-size: 0.7059rem; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.mx-item .mx-item-label { margin-bottom: 2px; }
+
+.mx-ages { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.mx-ages > div {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 0;
+  border-radius: 8px; background: var(--surface-2); font-size: 0.8824rem; font-variant-numeric: tabular-nums;
+}
+.mx-ages small { font-size: 0.6471rem; color: var(--text-faint); }
+.mx-ages .is-corner { font-weight: 700; }
+.mx-ages .is-now { background: var(--fire); color: var(--fire-on); }
+.mx-ages .is-now small { color: inherit; }
