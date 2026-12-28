@@ -11,7 +11,7 @@
 import { t, type LocalizedText } from '../i18n/text';
 import { PLANETS, SIGNS, type AspectKind, type NatalChart, type PlanetKey } from './natal';
 
-const SUN: readonly LocalizedText[] = [
+export const SUN: readonly LocalizedText[] = [
   t('太阳白羊：直接、急切，靠开始新事物来认识自己。', 'Sun in Aries: direct and impatient, you know yourself by starting things.'),
   t('太阳金牛：求稳、求实，节奏慢但很难被推倒。', 'Sun in Taurus: steady and practical, slow to move and hard to topple.'),
   t('太阳双子：好奇、善言，靠交换想法保持活力。', 'Sun in Gemini: curious and articulate, kept alive by trading ideas.'),

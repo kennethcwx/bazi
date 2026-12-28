@@ -9,13 +9,16 @@
  * noted as well.
  *
  * Rulers are the traditional seven, which go with whole-sign houses: Scorpio
- * is Mars, Aquarius Saturn, Pisces Jupiter. All of it needs a birth time;
- * without one there is no rising sign and these return null.
+ * is Mars, Aquarius Saturn, Pisces Jupiter.
+ *
+ * The rising sign is the main reading, but the same count can start from the
+ * Sun, the Moon or any other sign, so every reading takes a `Lead`. Without a
+ * birth time there is no rising sign, and the Sun sign stands in.
  */
 
 import { t, type LocalizedText } from '../i18n/text';
 import { longitude, PLANETS, SIGNS, type AspectKind, type NatalChart, type PlanetKey } from './natal';
-import { ASC, HOUSE, ordinal } from './readings';
+import { ASC, HOUSE, MOON, ordinal, SUN } from './readings';
 import { ANGLES, ASPECT_NAME, BRINGS, ORB, TONE, type Tone } from './transits';
 
 const DAY = 86_400_000;
@@ -23,6 +26,20 @@ const signAt = (key: PlanetKey, ms: number) => Math.floor((((longitude(key, new 
 const pname = (k: PlanetKey) => PLANETS.find((p) => p.key === k)!.name;
 
 export const risingSign = (c: NatalChart): number | null => (c.ascendant === null ? null : Math.floor(c.ascendant / 30));
+
+/** Which sign counts as the first house, and why. */
+export interface Lead { readonly kind: 'rising' | 'sun' | 'moon' | 'other'; readonly sign: number }
+
+/** Resolve a request ('rising', 'sun', 'moon' or a sign 0–11); anything else means rising. */
+export function leadOf(c: NatalChart, as?: unknown): Lead {
+  const sun = c.planets.find((p) => p.key === 'Sun')!.sign;
+  if (as === 'sun') return { kind: 'sun', sign: sun };
+  if (as === 'moon') return { kind: 'moon', sign: c.planets.find((p) => p.key === 'Moon')!.sign };
+  if (typeof as === 'number' && Number.isInteger(as) && as >= 0 && as < 12) return { kind: 'other', sign: as };
+  const rising = risingSign(c);
+  return rising === null ? { kind: 'sun', sign: sun } : { kind: 'rising', sign: rising };
+}
+
 const houseFrom = (rising: number, sign: number) => ((sign - rising + 12) % 12) + 1;
 
 /* ---------- who you are, from the rising sign ---------- */
@@ -61,25 +78,30 @@ const WATCH: readonly LocalizedText[] = [
   t('界线不清，替别人扛了情绪。', 'Loose boundaries, and carrying moods that are not yours.'),
 ];
 
-export interface RisingProfile {
-  readonly sign: number;
-  readonly impression: LocalizedText;
+export interface Profile {
+  readonly lead: Lead;
   readonly way: LocalizedText;
-  readonly watch: LocalizedText;
-  readonly ruler: PlanetKey;
-  readonly rulerText: LocalizedText;
+  /** Only a rising sign has a first impression and a pitfall of its own here. */
+  readonly impression: LocalizedText | null;
+  readonly watch: LocalizedText | null;
+  /** The ruling planet's own place; only for the person's real rising sign. */
+  readonly ruler: LocalizedText | null;
 }
 
-export function readRising(c: NatalChart): RisingProfile | null {
-  const sign = risingSign(c);
-  if (sign === null) return null;
+export function readProfile(c: NatalChart, lead: Lead): Profile {
+  const { kind, sign } = lead;
+  const none = { impression: null, watch: null, ruler: null };
+  if (kind === 'sun') return { lead, way: SUN[sign]!, ...none };
+  if (kind === 'moon') return { lead, way: MOON[sign]!, ...none };
+  const own = { lead, way: WAY[sign]!, impression: ASC[sign]!, watch: WATCH[sign]! };
+  if (kind === 'other') return { ...own, ruler: null };
   const ruler = RULER[sign]!;
   const p = c.planets.find((x) => x.key === ruler)!;
   const house = p.house!;
   const [n, s, h] = [pname(ruler), SIGNS[p.sign]!, HOUSE[house - 1]!];
   return {
-    sign, ruler, impression: ASC[sign]!, way: WAY[sign]!, watch: WATCH[sign]!,
-    rulerText: t(
+    ...own,
+    ruler: t(
       `上升${SIGNS[sign]!.zh.replace('座', '')}由${n.zh}主管，它落在你的第${house}宫（${s.zh}）：你的精力常常绕着${h.zh}走。`,
       `${SIGNS[sign]!.en} rising is ruled by the ${n.en}, which sits in your ${ordinal(house)} house (${s.en}): much of your energy goes towards ${h.en}.`
         .replace(/the (Mercury|Venus|Mars|Jupiter|Saturn)/, '$1'),
@@ -96,7 +118,7 @@ export const HOUSE_WORD: readonly LocalizedText[] = [
 ];
 
 const MOON_DAY: readonly LocalizedText[] = [
-  t('月亮走过你的上升星座：情绪写在脸上，别人也更注意你。先做一件为自己的事。', 'The Moon crosses your rising sign: your mood shows and people notice you. Do one thing for yourself first.'),
+  t('月亮走到你自己的宫位：情绪写在脸上，别人也更注意你。先做一件为自己的事。', 'The Moon is in your own house: your mood shows and people notice you. Do one thing for yourself first.'),
   t('心思在钱和踏实感上。适合对账、整理，买东西先放一晚。', 'Your mind is on money and feeling secure. Good for checking accounts; sleep on any purchase.'),
   t('消息多、话多、短程走动多。适合把拖着的那通电话打了。', 'Messages, chat and short trips. A day to make the call you have been putting off.'),
   t('想待在家里，或惦记家人。留一个安静的晚上。', 'Home and family pull at you. Keep the evening quiet.'),
@@ -107,7 +129,7 @@ const MOON_DAY: readonly LocalizedText[] = [
   t('想出去走走，或学点新的。换个环境，看法会跟着变。', 'You want to go somewhere or learn something. A change of scene changes the view.'),
   t('做的事会被看见。适合交成果、谈工作，说话留点分寸。', 'What you do gets seen. Good for showing work and talking shop; choose your words.'),
   t('适合见朋友、参加群体活动，也适合聊接下来想做什么。', 'A day for friends and groups, and for talking about what you want next.'),
-  t('需要退一步。少排事、早点睡，决定等月亮进入你的上升星座再做。', 'Time to step back. Plan less, sleep early, and leave decisions until the Moon reaches your rising sign.'),
+  t('需要退一步。少排事、早点睡，决定过两三天再做。', 'Time to step back. Plan less, sleep early, and leave decisions for a couple of days.'),
 ];
 
 const TOUCH: Record<Tone, (b: LocalizedText) => LocalizedText> = {
@@ -116,7 +138,11 @@ const TOUCH: Record<Tone, (b: LocalizedText) => LocalizedText> = {
   fuse: (b) => t(`${b.zh}直接写在你身上，别人一眼就看到。`, `People see ${b.en} in you before anything else.`),
 };
 
-export interface RisingDay {
+const WHOSE: Record<Lead['kind'], LocalizedText> = {
+  rising: t('上升', 'your rising sign, '), sun: t('太阳', 'your Sun sign, '), moon: t('月亮', 'your Moon sign, '), other: t('', ''),
+};
+
+export interface LeadDay {
   readonly house: number;
   readonly word: LocalizedText;
   readonly text: LocalizedText;
@@ -125,24 +151,23 @@ export interface RisingDay {
   readonly touch: { readonly text: LocalizedText; readonly source: LocalizedText } | null;
 }
 
-export function readRisingDay(c: NatalChart, ms: number): RisingDay | null {
-  const rising = risingSign(c);
-  if (rising === null) return null;
+export function readLeadDay(c: NatalChart, ms: number, lead: Lead): LeadDay {
   const moon = signAt('Moon', ms);
-  const house = houseFrom(rising, moon);
+  const house = houseFrom(lead.sign, moon);
 
   let best: { key: PlanetKey; kind: AspectKind; tightness: number } | null = null;
-  for (const { key } of PLANETS) {
+  // Only the real rising degree can be aspected; a sign on its own has none.
+  if (lead.kind === 'rising') for (const { key } of PLANETS) {
     const sep = Math.abs(((longitude(key, new Date(ms)) - c.ascendant! + 540) % 360) - 180);
     for (const kind of Object.keys(ANGLES) as AspectKind[]) {
       const tightness = Math.abs(sep - ANGLES[kind]) / ORB[key];
       if (tightness <= 1 && (!best || tightness < best.tightness)) best = { key, kind, tightness };
     }
   }
-  const [r, m] = [SIGNS[rising]!, SIGNS[moon]!];
+  const [r, m] = [SIGNS[lead.sign]!, SIGNS[moon]!];
   return {
     house, word: HOUSE_WORD[house - 1]!, text: MOON_DAY[house - 1]!,
-    source: t(`月亮在${m.zh}，从上升${r.zh}数起是第${house}宫`, `Moon in ${m.en}, your ${ordinal(house)} house counting from ${r.en} rising`),
+    source: t(`月亮在${m.zh}，从${WHOSE[lead.kind].zh}${r.zh}数起是第${house}宫`, `Moon in ${m.en}, your ${ordinal(house)} house counting from ${WHOSE[lead.kind].en}${r.en}`),
     touch: best && {
       text: TOUCH[TONE[best.kind]](BRINGS[best.key]),
       source: t(`${pname(best.key).zh}${ASPECT_NAME[best.kind].zh}上升点`, `${pname(best.key).en} ${ASPECT_NAME[best.kind].en} your rising degree`),
@@ -168,12 +193,10 @@ export interface SeasonLine {
   readonly daysLeft: number | null;
 }
 
-export function readSeason(c: NatalChart, ms: number): SeasonLine[] {
-  const rising = risingSign(c);
-  if (rising === null) return [];
+export function readSeason(ms: number, lead: Lead): SeasonLine[] {
   return SEASON.map(({ key, does }) => {
     const sign = signAt(key, ms);
-    const house = houseFrom(rising, sign);
+    const house = houseFrom(lead.sign, sign);
     let daysLeft: number | null = null;
     // Mars can stay in one sign for over half a year when it turns retrograde.
     for (let d = 1; d <= 260; d++) if (signAt(key, ms + d * DAY) !== sign) { daysLeft = d; break; }

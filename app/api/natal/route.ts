@@ -8,14 +8,14 @@ import { PLANETS, SIGNS, SIGN_GLYPHS } from '../../../src/astro/natal';
 import type { DailyReading, Between } from '../../../src/astro/transits';
 import { castBirth, type BirthInput } from '../../../src/astro/cast';
 import { readNatal } from '../../../src/astro/readings';
-import { readRising, readRisingDay, readSeason } from '../../../src/astro/rising';
+import { leadOf, readLeadDay, readProfile, readSeason, risingSign, type LeadDay } from '../../../src/astro/rising';
 import { computeTransits, readBetween, readDaily, LENS_NAME, WORD } from '../../../src/astro/transits';
 import { isLocale, type Locale } from '../../../src/i18n/text';
 
 export async function POST(req: Request) {
   let body: {
     date?: unknown; time?: unknown; timeKnown?: unknown; placeIndex?: unknown; locale?: unknown; now?: unknown;
-    days?: unknown; partner?: unknown;
+    days?: unknown; partner?: unknown; as?: unknown;
   };
   try {
     body = await req.json();
@@ -46,21 +46,25 @@ export async function POST(req: Request) {
     .slice(0, 62);
   // A partner turns each day into three readings: mine, theirs, and between.
   const partner = body.partner && typeof body.partner === 'object' ? castBirth(body.partner as BirthInput) : null;
+  // Which sign to read from: the rising sign unless the person picks another.
+  // A partner is always read from their own rising sign (or Sun, untimed).
+  const lead = leadOf(chart, body.as);
+  const theirLead = partner && leadOf(partner.chart);
   const flatBetween = (b: Between) => ({ mode: b.mode, text: b.text[locale], sources: b.sources.map((x) => x[locale]) });
   const dayAt = (at: number) => {
     const mine = computeTransits(chart, at);
-    const rising = flatRising(readRisingDay(chart, at));
-    if (!partner) return { ...flat(readDaily(mine)), rising };
+    const rising = flatLead(readLeadDay(chart, at, lead));
+    if (!partner || !theirLead) return { ...flat(readDaily(mine)), rising };
     const theirs = computeTransits(partner.chart, at);
     return {
       ...flat(readDaily(mine)), rising,
-      theirs: { ...flat(readDaily(theirs)), rising: flatRising(readRisingDay(partner.chart, at)) }, between: flatBetween(readBetween(mine, theirs)),
+      theirs: { ...flat(readDaily(theirs)), rising: flatLead(readLeadDay(partner.chart, at, theirLead)) }, between: flatBetween(readBetween(mine, theirs)),
     };
   };
-  const flatRising = (r: ReturnType<typeof readRisingDay>) => r && {
+  const flatLead = (r: LeadDay) => ({
     house: r.house, word: r.word[locale], text: r.text[locale], source: r.source[locale],
     touch: r.touch && { text: r.touch.text[locale], source: r.touch.source[locale] },
-  };
+  });
   const flat = (r: DailyReading) => ({
     moon: r.moon[locale],
     moonGlyph: SIGN_GLYPHS[r.moonSign]!,
@@ -79,15 +83,19 @@ export async function POST(req: Request) {
     const s = Math.floor(r / 30);
     return { lon, sign: SIGNS[s]![locale], signGlyph: SIGN_GLYPHS[s]!, degree: +(r - s * 30).toFixed(1) };
   };
-  const profile = readRising(chart);
+  const profile = readProfile(chart, lead);
+  const signAs = (s: number) => ({ index: s, sign: SIGNS[s]![locale], signGlyph: SIGN_GLYPHS[s]! });
+  const placed = (key: string) => signAs(chart.planets.find((p) => p.key === key)!.sign);
+  const asc = risingSign(chart);
   const seasonFrom = days[0]?.at ?? nowMs;
   return NextResponse.json({
     timeKnown,
-    rising: profile && {
-      sign: SIGNS[profile.sign]![locale], signGlyph: SIGN_GLYPHS[profile.sign]!,
-      impression: profile.impression[locale], way: profile.way[locale], watch: profile.watch[locale],
-      ruler: profile.rulerText[locale],
-      season: readSeason(chart, seasonFrom).map((s) => ({
+    bigThree: { rising: asc === null ? null : signAs(asc), sun: placed('Sun'), moon: placed('Moon') },
+    lead: {
+      kind: lead.kind, ...signAs(lead.sign),
+      way: profile.way[locale], impression: profile.impression?.[locale] ?? null,
+      watch: profile.watch?.[locale] ?? null, ruler: profile.ruler?.[locale] ?? null,
+      season: readSeason(seasonFrom, lead).map((s) => ({
         key: s.key,
         name: PLANETS.find((x) => x.key === s.key)!.name[locale],
         glyph: PLANETS.find((x) => x.key === s.key)!.glyph,
