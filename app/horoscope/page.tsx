@@ -6,6 +6,9 @@
  * The form is the 八字 one minus gender and true-solar time, which the
  * chart does not use. A remembered birth casts on load, so the second
  * visit is one tap fewer.
+ *
+ * The rising sign leads: who you are, the day and the month are all read from
+ * it. Sun, Moon, wheel and aspects are the detail, folded underneath.
  */
 
 import { useEffect, useState, type FormEvent } from 'react';
@@ -20,18 +23,29 @@ import { UI } from '../../src/i18n/ui';
 import { t } from '../../src/i18n/text';
 
 const S = {
-  title: t('星盘', 'Natal Chart'),
+  title: t('星盘', 'Horoscope'),
+  rising: t('上升星座', 'Rising sign'),
+  risingOf: t('上升', ' rising'),
+  watch: t('留意', 'Watch for'),
+  month: t('这段时间', 'This month'),
+  monthNote: t('行星现在走过的宫位，从你的上升星座数起。', 'Where the planets are now, counted from your rising sign.'),
+  until: t('至', 'until '),
+  needTime: t('填上出生时间，就能看上升星座的解读。', 'Add your birth time to read by your rising sign.'),
+  addTime: t('填写出生时间', 'Add birth time'),
+  birthPlanets: t('对本命行星的影响', 'What it touches in your birth chart'),
+  risingLegend: t('每日一词：月亮当天落在你上升星座起的哪一宫。颜色是当天的松紧。', 'The word is the house the Moon is in, counted from your rising sign. Its colour is how easy or tense the day is.'),
+  risingLegendPair: t('词是你的主题；', 'The word is your theme. '),
   tagline: t('回归黄道、整宫制。行星、宫位与相位都可核对。',
     'Tropical zodiac, whole-sign houses. Every placement and aspect is shown, not summarised away.'),
   cast: t('排星盘', 'Cast the chart'),
   casting: t('计算中…', 'Casting…'),
-  placements: t('行星落座', 'Placements'),
+  placements: t('星盘图', 'Chart wheel'),
   angles: t('上升与天顶', 'Angles'),
   asc: t('上升', 'Ascendant'),
   mc: t('天顶', 'Midheaven'),
   house: t('宫', 'H'),
   retro: t('逆', 'R'),
-  reading: t('本命解读', 'Natal reading'),
+  reading: t('太阳、月亮与行星', 'Sun, Moon and planets'),
   daily: t('运势', 'Outlook'),
   legend: t('每日一字：当天最紧的行运相位的性质。', 'One word a day: the nature of that day’s tightest transit.'),
   dailySource: t('依据', 'From'),
@@ -52,8 +66,13 @@ const S = {
 };
 
 interface Placed { key: string; name: string; glyph: string; lon: number; sign: string; signGlyph: string; degree: number; retrograde: boolean; house: number | null }
+interface RisingDay { house: number; word: string; text: string; source: string; touch: { text: string; source: string } | null }
 interface Result {
   timeKnown: boolean;
+  rising: {
+    sign: string; signGlyph: string; impression: string; way: string; watch: string; ruler: string;
+    season: { key: string; name: string; glyph: string; sign: string; house: number; text: string; until: number | null }[];
+  } | null;
   planets: Placed[];
   ascendant: { lon: number; sign: string; signGlyph: string; degree: number } | null;
   midheaven: { lon: number; sign: string; signGlyph: string; degree: number } | null;
@@ -65,6 +84,8 @@ interface Result {
 type Word = 'flow' | 'strain' | 'fuse' | 'quiet';
 interface Solo {
   moon: string; moonGlyph: string; word: Word; wordText: string;
+  /** The day read from the rising sign; null without a birth time. */
+  rising: RisingDay | null;
   lenses: { lens: string; name: string; stars: number; source: string | null; text: string }[];
 }
 /** With a partner remembered, each day also carries their reading and the one between. */
@@ -101,6 +122,22 @@ const WORD_CLASS = { flow: 'm-close', strain: 'm-friction', fuse: 'm-stirred', q
 const MODE_CLASS = { close: 'm-close', stirred: 'm-stirred', friction: 'm-friction', quiet: 'f-steady' } as const;
 const MODE_WORD = { close: UI.modeClose, stirred: UI.modeStirred, friction: UI.modeFriction, quiet: UI.modeQuiet } as const;
 const asBirth = (b: SavedBirth) => ({ date: b.date, time: b.time, timeKnown: b.timeKnown, placeIndex: b.placeIndex });
+
+/** The day's theme from the rising sign, above everything else about the day. */
+function RisingLead({ day, L }: { day: RisingDay; L: 'zh' | 'en' }) {
+  return (
+    <>
+      <p className="verdict">{day.text}</p>
+      <p className="lens-src">{S.dailySource[L]}{L === 'zh' ? '：' : ': '}{day.source}</p>
+      {day.touch && (
+        <>
+          <p className="lens-text">{day.touch.text}</p>
+          <p className="lens-src">{S.dailySource[L]}{L === 'zh' ? '：' : ': '}{day.touch.source}</p>
+        </>
+      )}
+    </>
+  );
+}
 
 function Lenses({ lenses, L }: { lenses: Solo['lenses']; L: 'zh' | 'en' }) {
   return (
@@ -274,7 +311,107 @@ export default function Horoscope() {
 
       {result && (
         <>
-          {!result.timeKnown && <p className="note">{S.noTime[L]}</p>}
+          {result.rising ? (
+            <section className="rise">
+              <div className="rise-hero">
+                <span className="rise-glyph" aria-hidden="true">{result.rising.signGlyph}</span>
+                <div>
+                  <p className="rise-k">{S.rising[L]}</p>
+                  <h2>{L === 'zh' ? `${S.risingOf.zh}${result.rising.sign}` : `${result.rising.sign}${S.risingOf.en}`}</h2>
+                </div>
+              </div>
+              <p className="rise-lead">{result.rising.way}</p>
+              <p>{result.rising.impression}</p>
+              <p><b>{S.watch[L]}{L === 'zh' ? '：' : ': '}</b>{result.rising.watch}</p>
+              <p className="lens-src">{result.rising.ruler}</p>
+            </section>
+          ) : (
+            <div className="card">
+              <p style={{ marginTop: 0 }}>{S.needTime[L]}</p>
+              {remembered && !editing && <button type="button" onClick={() => { setTimeKnown(true); setEditing(true); }}>{S.addTime[L]}</button>}
+              <p className="note">{S.noTime[L]}</p>
+            </div>
+          )}
+
+          <details className="acc" open>
+            <summary><h2>{S.daily[L]}</h2></summary>
+            <div className="days">
+              {result.calendar.map((d, i) => (
+                <button key={d.date} type="button"
+                  className={`day${(openDay ?? result.calendar[0]!.date) === d.date ? ' open' : ''}${i === 0 ? ' today' : ''}`}
+                  aria-expanded={(openDay ?? result.calendar[0]!.date) === d.date}
+                  aria-current={i === 0 ? 'date' : undefined}
+                  onClick={() => setOpenDay(d.date)}>
+                  <span className="day-date">{i === 0 ? UI.today[L] : d.date.slice(5).replace('-', '/')}</span>
+                  <span className="day-wd">{weekday(d.date, L)}</span>
+                  <span className="day-gz" aria-hidden="true">{d.moonGlyph}</span>
+                  {d.rising && <span className={`day-word${d.between ? '' : ` ${WORD_CLASS[d.word]}`}`}>{d.rising.word}</span>}
+                  {d.between && d.theirs ? (
+                    <span className="dot-row">
+                      <span className={`d-dot ${WORD_CLASS[d.word]}`} />
+                      <span className={`d-dot ${WORD_CLASS[d.theirs.word]}`} />
+                      <span className={`d-dot ${MODE_CLASS[d.between.mode]}`} />
+                      <span className="sr-only">{UI.trackYours[L]}: {d.wordText}, {UI.trackTheirs[L]}: {d.theirs.wordText}, {UI.trackBetween[L]}: {MODE_WORD[d.between.mode][L]}</span>
+                    </span>
+                  ) : d.rising ? <span className="sr-only">{d.wordText}</span> : (
+                    <span className={`day-word ${WORD_CLASS[d.word]}`}>{d.wordText}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <p className="note legend-note">{result.calendar[0]?.between
+              ? `${result.rising ? S.risingLegendPair[L] : ''}${UI.dotOrder[L]}`
+              : result.rising ? S.risingLegend[L] : S.legend[L]}</p>
+            {(() => {
+              const sel = result.calendar.find((d) => d.date === openDay) ?? result.calendar[0]!;
+              return (
+                <div className="card day-detail">
+                  <div className="day-detail-head">{sel.date} · {weekday(sel.date, L)}</div>
+                  {/* With a partner, each theme sits under its own heading below. */}
+                  {!sel.rising ? <p className="verdict">{sel.moon}</p> : !sel.between && <RisingLead day={sel.rising} L={L} />}
+                  {sel.between && sel.theirs ? (
+                    <div className="tracks">
+                      {([[UI.trackYours[L], sel], [UI.trackTheirs[L], sel.theirs]] as const).map(([label, side]) => (
+                        <div className="track" key={label}>
+                          <div className="track-head">{label}<span className={`chip ${WORD_CLASS[side.word]}`}>{side.wordText}</span></div>
+                          {side.rising && <RisingLead day={side.rising} L={L} />}
+                          <Lenses lenses={side.lenses} L={L} />
+                        </div>
+                      ))}
+                      <div className="track">
+                        <div className="track-head">{UI.trackBetween[L]}<span className={`chip ${MODE_CLASS[sel.between.mode]}`}>{MODE_WORD[sel.between.mode][L]}</span></div>
+                        <p className="lens-text" style={{ marginTop: 0 }}>{sel.between.text}</p>
+                        {sel.between.sources.length > 0 && <p className="lens-src">{S.dailySource[L]}：{sel.between.sources.join('；')}</p>}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {sel.rising && <p className="rise-sub">{S.birthPlanets[L]}</p>}
+                      <Lenses lenses={sel.lenses} L={L} />
+                    </>
+                  )}
+                </div>
+              );
+            })()}
+          </details>
+
+          {result.rising && (
+            <section>
+              <h2>{S.month[L]}</h2>
+              <div className="card">
+                <p className="note" style={{ marginTop: 0 }}>{S.monthNote[L]}</p>
+                {result.rising.season.map((m) => (
+                  <div className="lens" key={m.key}>
+                    <div className="lens-head">
+                      <span className="lens-name"><span aria-hidden="true">{m.glyph} </span>{m.name} · {L === 'zh' ? `第${m.house}宫` : `house ${m.house}`}</span>
+                      {m.until !== null && <span className="lens-src">{S.until[L]}{new Date(m.until).toLocaleDateString(L === 'zh' ? 'zh-CN' : 'en-SG', { day: 'numeric', month: 'short' })}</span>}
+                    </div>
+                    <p className="lens-text">{m.text}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Open only when there is someone to compare with; an empty-state box
               should not be the first thing under the form. */}
@@ -326,61 +463,7 @@ export default function Horoscope() {
             </div>
           </details>
 
-          <details className="acc" open>
-            <summary><h2>{S.daily[L]}</h2></summary>
-            <div className="days">
-              {result.calendar.map((d, i) => (
-                <button key={d.date} type="button"
-                  className={`day${(openDay ?? result.calendar[0]!.date) === d.date ? ' open' : ''}${i === 0 ? ' today' : ''}`}
-                  aria-expanded={(openDay ?? result.calendar[0]!.date) === d.date}
-                  aria-current={i === 0 ? 'date' : undefined}
-                  onClick={() => setOpenDay(d.date)}>
-                  <span className="day-date">{i === 0 ? UI.today[L] : d.date.slice(5).replace('-', '/')}</span>
-                  <span className="day-wd">{weekday(d.date, L)}</span>
-                  <span className="day-gz" aria-hidden="true">{d.moonGlyph}</span>
-                  {d.between && d.theirs ? (
-                    <span className="dot-row">
-                      <span className={`d-dot ${WORD_CLASS[d.word]}`} />
-                      <span className={`d-dot ${WORD_CLASS[d.theirs.word]}`} />
-                      <span className={`d-dot ${MODE_CLASS[d.between.mode]}`} />
-                      <span className="sr-only">{UI.trackYours[L]}: {d.wordText}, {UI.trackTheirs[L]}: {d.theirs.wordText}, {UI.trackBetween[L]}: {MODE_WORD[d.between.mode][L]}</span>
-                    </span>
-                  ) : (
-                    <span className={`day-word ${WORD_CLASS[d.word]}`}>{d.wordText}</span>
-                  )}
-                </button>
-              ))}
-            </div>
-            <p className="note legend-note">{result.calendar[0]?.between ? UI.dotOrder[L] : S.legend[L]}</p>
-            {(() => {
-              const sel = result.calendar.find((d) => d.date === openDay) ?? result.calendar[0]!;
-              return (
-                <div className="card day-detail">
-                  <div className="day-detail-head">{sel.date} · {weekday(sel.date, L)}</div>
-                  <p className="verdict">{sel.moon}</p>
-                  {sel.between && sel.theirs ? (
-                    <div className="tracks">
-                      {([[UI.trackYours[L], sel], [UI.trackTheirs[L], sel.theirs]] as const).map(([label, side]) => (
-                        <div className="track" key={label}>
-                          <div className="track-head">{label}<span className={`chip ${WORD_CLASS[side.word]}`}>{side.wordText}</span></div>
-                          <Lenses lenses={side.lenses} L={L} />
-                        </div>
-                      ))}
-                      <div className="track">
-                        <div className="track-head">{UI.trackBetween[L]}<span className={`chip ${MODE_CLASS[sel.between.mode]}`}>{MODE_WORD[sel.between.mode][L]}</span></div>
-                        <p className="lens-text" style={{ marginTop: 0 }}>{sel.between.text}</p>
-                        {sel.between.sources.length > 0 && <p className="lens-src">{S.dailySource[L]}：{sel.between.sources.join('；')}</p>}
-                      </div>
-                    </div>
-                  ) : (
-                    <Lenses lenses={sel.lenses} L={L} />
-                  )}
-                </div>
-              );
-            })()}
-          </details>
-
-          <details className="acc" open>
+          <details className="acc">
             <summary><h2>{S.placements[L]}</h2></summary>
             <div className="card">
               <Wheel
@@ -410,12 +493,11 @@ export default function Horoscope() {
             </div>
           </details>
 
-          <details className="acc" open>
+          <details className="acc">
             <summary><h2>{S.reading[L]}</h2></summary>
             <div className="card">
               <p className="verdict">{result.reading.sun}</p>
               <p>{result.reading.moon}</p>
-              {result.reading.ascendant && <p>{result.reading.ascendant}</p>}
               <ul className="reasoning">
                 {result.reading.placements.map((r, i) => <li key={i}>{r}</li>)}
               </ul>

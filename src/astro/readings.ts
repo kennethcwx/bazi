@@ -41,7 +41,7 @@ export const MOON: readonly LocalizedText[] = [
   t('月亮双鱼：吸收周围的情绪，需要独处来清空。', 'Moon in Pisces: absorbs the room’s mood; needs solitude to empty out.'),
 ];
 
-const ASC: readonly LocalizedText[] = [
+export const ASC: readonly LocalizedText[] = [
   t('上升白羊：给人直接、有冲劲的第一印象。', 'Aries rising: comes across direct and driven.'),
   t('上升金牛：给人稳重、不慌不忙的第一印象。', 'Taurus rising: comes across calm and unhurried.'),
   t('上升双子：给人机灵、健谈的第一印象。', 'Gemini rising: comes across quick and talkative.'),
@@ -76,7 +76,7 @@ export const HOUSE: readonly LocalizedText[] = [
   t('恋爱、创造与子女', 'romance, creativity and children'),
   t('工作日常与健康', 'daily work and health'),
   t('伴侣与合作', 'partnership and one-to-one bonds'),
-  t('亲密、共享资源与危机', 'intimacy, shared resources and crisis'),
+  t('亲密、共享资源与转变', 'intimacy, shared resources and deep change'),
   t('信念、远行与高等教育', 'beliefs, travel and higher learning'),
   t('事业与社会地位', 'career and public standing'),
   t('朋友、群体与愿景', 'friends, groups and hopes'),
@@ -101,7 +101,7 @@ export interface NatalReading {
 
 const name = (k: PlanetKey): LocalizedText => PLANETS.find((p) => p.key === k)!.name;
 
-const ordinal = (n: number): string =>
+export const ordinal = (n: number): string =>
   `${n}${['th', 'st', 'nd', 'rd'][n % 10 > 3 || Math.floor(n / 10) === 1 ? 0 : n % 10]}`;
 
 export function readNatal(chart: NatalChart): NatalReading {

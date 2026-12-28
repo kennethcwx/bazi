@@ -36,8 +36,8 @@ export interface DailySky {
   readonly transits: readonly Transit[];
 }
 
-const ANGLES: Record<AspectKind, number> = { conjunction: 0, opposition: 180, trine: 120, square: 90, sextile: 60 };
-const ORB: Record<PlanetKey, number> = {
+export const ANGLES: Record<AspectKind, number> = { conjunction: 0, opposition: 180, trine: 120, square: 90, sextile: 60 };
+export const ORB: Record<PlanetKey, number> = {
   Moon: 6, Sun: 3, Mercury: 3, Venus: 3, Mars: 3,
   Jupiter: 2, Saturn: 2, Uranus: 1.5, Neptune: 1.5, Pluto: 1.5,
 };
@@ -71,7 +71,7 @@ export function computeTransits(natal: NatalChart, nowMs: number): DailySky {
 /* ---------- reading ---------- */
 
 /** What a transiting planet brings with it. */
-const BRINGS: Record<PlanetKey, LocalizedText> = {
+export const BRINGS: Record<PlanetKey, LocalizedText> = {
   Sun: t('这天的焦点', "the day's focus"),
   Moon: t('这天的情绪', "the day's mood"),
   Mercury: t('沟通与消息', 'talk and news'),
@@ -114,10 +114,10 @@ const TRANSIT_LENS: Record<PlanetKey, Lens> = {
   Jupiter: 'general', Saturn: 'work', Uranus: 'general', Neptune: 'general', Pluto: 'general',
 };
 
-type Tone = 'flow' | 'strain' | 'fuse';
-const TONE: Record<AspectKind, Tone> = { trine: 'flow', sextile: 'flow', square: 'strain', opposition: 'strain', conjunction: 'fuse' };
+export type Tone = 'flow' | 'strain' | 'fuse';
+export const TONE: Record<AspectKind, Tone> = { trine: 'flow', sextile: 'flow', square: 'strain', opposition: 'strain', conjunction: 'fuse' };
 
-const ASPECT_NAME: Record<AspectKind, LocalizedText> = {
+export const ASPECT_NAME: Record<AspectKind, LocalizedText> = {
   conjunction: t('合', 'conjunct'), opposition: t('冲', 'opposite'), trine: t('拱', 'trine'),
   square: t('刑', 'square'), sextile: t('六合', 'sextile'),
 };

@@ -633,7 +633,7 @@ details.why[open] > summary::after { transform: rotate(-135deg) translateY(-1px)
 .headline { margin: 0; font-size: 0.8824rem; line-height: 1.75; }
 .month-ctx { margin: 12px 0 0; font-size: 0.7941rem; color: var(--text-dim); line-height: 1.7; }
 
-.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
 .day {
   background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius-sm); padding: 9px 2px 8px; min-height: var(--tap);
@@ -1381,3 +1381,21 @@ button.soft[aria-pressed='true'] { background: var(--accent); color: var(--on-ac
 .mx-ages .is-corner { font-weight: 700; }
 .mx-ages .is-now { background: var(--fire); color: var(--fire-on); }
 .mx-ages .is-now small { color: inherit; }
+
+/* ---------- rising sign (horoscope) ---------- */
+.rise {
+  background: var(--surface); border-radius: var(--radius); box-shadow: var(--card-shadow);
+  padding: 18px; margin-top: 18px;
+}
+.rise p { margin: 0 0 8px; font-size: 0.8824rem; line-height: 1.6; }
+.rise p:last-child { margin-bottom: 0; }
+.rise-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.rise-hero h2 { margin: 0; font-size: 1.4118rem; }
+.rise-glyph {
+  flex: none; width: 56px; height: 56px; border-radius: 16px; font-size: 30px; line-height: 56px; text-align: center;
+  background: var(--accent); color: var(--on-accent);
+}
+.rise .rise-k { margin: 0; font-size: 0.7647rem; color: var(--text-dim); line-height: 1.4; }
+.rise .rise-lead { font-size: 1rem; font-weight: 500; line-height: 1.5; }
+.rise .lens-src { font-size: 0.7647rem; }
+.rise-sub { margin: 16px 0 0; font-size: 0.7647rem; font-weight: 600; color: var(--text-dim); }
