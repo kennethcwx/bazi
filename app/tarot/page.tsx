@@ -171,7 +171,7 @@ export default function Tarot() {
 
       <section>
         <h2>{S.daily[L]}</h2>
-        {daily && <CardFace d={daily} L={L} />}
+        {daily && <div className="tarot-daily"><CardFace d={daily} L={L} /></div>}
       </section>
 
       <section>
@@ -204,7 +204,7 @@ export default function Tarot() {
         {spread && asked && (
           <>
             <p className="tarot-asked">
-              {S.youAsked[L]}：{asked.question || TOPIC_NAME[asked.topic][L]}
+              {S.youAsked[L]}{L === 'zh' ? '：' : ': '}{asked.question || TOPIC_NAME[asked.topic][L]}
               {asked.question && <span className="tarot-topic"> · {TOPIC_NAME[asked.topic][L]}</span>}
             </p>
             <div className={`tarot-spread n${spread.cards.length}`}>

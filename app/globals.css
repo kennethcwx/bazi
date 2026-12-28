@@ -633,7 +633,7 @@ details.why[open] > summary::after { transform: rotate(-135deg) translateY(-1px)
 .headline { margin: 0; font-size: 0.8824rem; line-height: 1.75; }
 .month-ctx { margin: 12px 0 0; font-size: 0.7941rem; color: var(--text-dim); line-height: 1.7; }
 
-.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
 .day {
   background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius-sm); padding: 9px 2px 8px; min-height: var(--tap);
@@ -1012,9 +1012,8 @@ details.acc[open] > summary::after { transform: rotate(-135deg) translateY(1px);
 /* ---------- 塔罗 ---------- */
 .tarot-card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 16px; border-top: 3px solid var(--accent);
+  padding: 16px;
 }
-.tarot-card.is-reversed { border-top-color: var(--line); border-bottom: 3px solid var(--accent); }
 .tarot-flip {
   position: relative; width: 100%; max-width: 200px; aspect-ratio: 360 / 620; margin: 0 auto 12px;
   transform-style: preserve-3d;
@@ -1051,6 +1050,11 @@ details.acc[open] > summary::after { transform: rotate(-135deg) translateY(1px);
 .tarot-name { font-family: var(--serif); font-size: 1.1765rem; }
 .tarot-orient { font-size: 0.7059rem; color: var(--text-dim); margin-bottom: 8px; }
 .tarot-meaning { margin: 0; font-size: 0.8529rem; line-height: 1.6; }
+/* The day's card is a glance, not a spread: picture beside the words, so the
+   question form is on the first screen too. */
+.tarot-daily .tarot-card { display: grid; grid-template-columns: 104px 1fr; column-gap: 16px; align-content: center; }
+.tarot-daily .tarot-flip { grid-row: 1 / 5; margin: 0; }
+.tarot-daily .tarot-name { align-self: end; grid-row: 1; }
 .tarot-spread { display: grid; gap: 10px; }
 @media (min-width: 640px) {
   .tarot-spread.n3 { grid-template-columns: repeat(3, 1fr); }
@@ -1381,3 +1385,26 @@ button.soft[aria-pressed='true'] { background: var(--accent); color: var(--on-ac
 .mx-ages .is-corner { font-weight: 700; }
 .mx-ages .is-now { background: var(--fire); color: var(--fire-on); }
 .mx-ages .is-now small { color: inherit; }
+
+/* ---------- rising sign (horoscope) ---------- */
+.rise { margin-top: 12px; }
+.rise .card { margin-top: 10px; padding: 18px; }
+.rise .card p { margin: 0 0 8px; font-size: 0.8824rem; line-height: 1.6; }
+.rise .card p:last-child { margin-bottom: 0; }
+.lead-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
+.lead-tabs button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px;
+  padding: 9px 12px; border-radius: var(--radius-sm); text-align: left; line-height: 1.3;
+  background: var(--surface); color: var(--text); box-shadow: var(--card-shadow); font-size: 0.8235rem; font-weight: 600;
+}
+.lead-tabs button[aria-pressed='true'] { background: var(--selected); }
+.rise select { padding-right: 36px; -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(-45deg, transparent 50%, var(--text-dim) 50%); background-size: 6px 6px; background-position: right 20px center, right 14px center; background-repeat: no-repeat; }
+.lead-k { font-size: 0.6765rem; font-weight: 500; opacity: 0.78; }
+.rise-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.rise-hero h2 { margin: 0; font-size: 1.4118rem; }
+.rise-glyph {
+  flex: none; width: 56px; height: 56px; border-radius: 16px; font-size: 30px; line-height: 56px; text-align: center;
+  background: var(--accent); color: var(--on-accent);
+}
+.rise .card .rise-lead { font-size: 1rem; font-weight: 500; line-height: 1.5; }
+.rise .card .lens-src { font-size: 0.7647rem; }

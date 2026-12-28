@@ -13,8 +13,8 @@ import { useLocale, LangSwitch } from '../useLocale';
 const ITEMS = [
   {
     href: '/horoscope',
-    title: { zh: '星盘', en: 'Natal chart' },
-    body: { zh: '西洋星盘、行运与合盘。', en: 'Western natal chart, transits and synastry.' },
+    title: { zh: '星盘', en: 'Horoscope' },
+    body: { zh: '以上升星座看每日与这个月，也有星盘图与合盘。', en: 'Daily and monthly readings by your rising sign, plus your natal chart.' },
   },
   {
     href: '/tarot',

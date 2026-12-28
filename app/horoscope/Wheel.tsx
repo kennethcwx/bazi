@@ -24,9 +24,9 @@ interface Props {
 
 const C = 180;
 const R_OUT = 168, R_SIGN = 142, R_HOUSE = 118, R_PLANET = 100, R_ASPECT = 84;
-const ELEMENT = ['var(--fire)', 'var(--earth)', 'var(--metal)', 'var(--water)'];
+const ELEMENT = ['var(--fire-text)', 'var(--earth-text)', 'var(--metal-text)', 'var(--water-text)'];
 const ASPECT_STYLE: Record<string, { stroke: string; width: number; dash?: string }> = {
-  conjunction: { stroke: 'var(--gold)', width: 1.4 },
+  conjunction: { stroke: 'var(--earth-text)', width: 1.4 },
   opposition: { stroke: 'var(--fire)', width: 1.2 },
   square: { stroke: 'var(--fire)', width: 1.2 },
   trine: { stroke: 'var(--water)', width: 1.2 },
@@ -59,7 +59,7 @@ export default function Wheel({ planets, ascendant, midheaven, aspects }: Props)
       {/* angles */}
       {timeKnown && midheaven !== null && (
         <g fontSize={8} fill="var(--text-dim)" letterSpacing="0.06em">
-          {line(R_ASPECT, R_OUT, ang(ascendant), { stroke: 'var(--gold)', strokeWidth: 1.4 })}
+          {line(R_ASPECT, R_OUT, ang(ascendant), { stroke: 'var(--text)', strokeWidth: 1.6 })}
           {line(R_ASPECT, R_OUT, ang(midheaven), { stroke: 'var(--gold-dim)', strokeWidth: 1.2 })}
           <text {...xy(P(R_OUT + 8, ang(ascendant)))} textAnchor="middle" dominantBaseline="central">ASC</text>
           <text {...xy(P(R_OUT + 8, ang(midheaven)))} textAnchor="middle" dominantBaseline="central">MC</text>
